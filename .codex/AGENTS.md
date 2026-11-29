@@ -101,6 +101,10 @@ Use `uv run` or the project's `.venv/bin/python` / `venv/bin/python`; do not ass
 - 需要游戏、界面等素材（单个角色、道具、图标、贴图）时：Codex 直接生成透明背景 PNG（提示词写明要 alpha 通道、背景完全透明、不要画地面和阴影底色），不要先出纯色底再抠图；Gemini 给不了透明，按 skill 里的表出纯白 / 绿幕 / 品红底再抠。场景图、整页效果图不在此列。
 - 生成图片后不用 `open` 打开预览（2026-11-27 用户定），回复里给出完整路径；一批候选照样拼对比图，给对比图路径。
 
+## Markdown Preview
+
+用 MacDown 打开 `.md` 文件时，默认调用 `~/.local/bin/mdpreview <file.md>` 以纯预览模式在 `MacDown 3000` 中打开（左侧原文栏宽度为 0），不要直接用 `open -a MacDown` 或 `open -a "MacDown 3000"`（2026-11-29 用户定）。若该文档已在 `MacDown 3000` 中打开且显示了原文栏，先关闭该窗口再调用 `mdpreview` 使其生效。
+
 ## Documentation And Harness Health
 
 [Harness Engineering](docs/workflows/harness-engineering.md) owns automatic durable-knowledge capture and its Capture Gate; explicitly requested documentation work is already in scope. Use [Document Gardening](docs/workflows/document-gardening.md) when editing durable rules. Preserve business invariants and authorization boundaries; do not write speculative decisions or secrets as project truth.
