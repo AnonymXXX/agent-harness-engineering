@@ -39,7 +39,7 @@ Keep user-managed skills under `~/.agents/skills`; reserve `~/.codex/skills` for
 
 涉及云资源、DNS/子域名解析、代码托管、部署和其他可通过结构化接口完成的操作时，先加载适用 Skill，并按专用 MCP/官方 API → 官方 CLI → 浏览器的顺序选择执行路径；只有前述路径不可用、能力不足，或任务本身需要登录态页面、可视化核验或网页交互时，才使用浏览器。认证、权限或审批拒绝不得通过更换身份或浏览器绕过。
 
-默认使用 `magpie-browser` MCP，仅在其不可用或能力不足时回退到平台自带浏览器（Claude Code 见 `~/.claude/rules/harness-platform-adapter.md`）；不使用 `ego-browser`（ego lite），也不用 AppleScript 或 shell 脚本替代浏览器扩展。不抢占用户操作：只在 Agent 自己新建的标签页中工作，不接管、导航或关闭用户原有标签页。开始浏览器操作前读 [Browser Workflow](docs/workflows/browser.md)，它负责平台选择、登录墙切换、元素优先操作、节省 token 和 JumpServer 终端用法。
+默认使用 `magpie-browser` MCP，仅在其不可用或能力不足时回退到平台自带浏览器（Claude Code 见 `~/.claude/rules/harness-platform-adapter.md`）；不使用 `ego-browser`（ego lite），也不用 AppleScript 或 shell 脚本替代浏览器扩展。不抢占用户操作：只在 Agent 自己新建的标签页中工作，不接管、导航或关闭用户原有标签页。开始浏览器操作前读 [Browser Workflow](docs/workflows/browser.md)，它负责平台选择、登录墙切换、元素优先操作、节省 token 和 JumpServer 用法（JumpServer 资产默认走 SSH 网关，不操作其网页）。
 
 ## Browser Acceptance
 

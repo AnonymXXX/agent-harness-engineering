@@ -25,6 +25,8 @@ The global [Browser And Web Access](../../AGENTS.md#browser-and-web-access) rule
 
 节省 token：可预判的连续步骤（导航、点击、等待、读取核对）合并为一次批量调用；已知深链直接打开，不逐级点菜单；只加载与当前请求范围相关的 Skill。
 
-## JumpServer Web 终端
+## JumpServer
 
-执行命令前按全局 Destructive Operations 规则核对资产所属环境。在 JumpServer Web 终端中执行命令时，使用页面底部 `Batch commands` 的命令输入框与 `Send` 按钮；不向 xterm Canvas 的隐藏 textarea 注入文本。命令执行后通过终端视口截图核对输出。
+JumpServer 资产默认通过 SSH 网关操作，不用浏览器打开 JumpServer 网页、资产列表或 Web 终端（用户 2026-12-02 定）。公司资产使用对应的 JumpServer SSH skill（列资产、按 IP 或名称执行命令、区分 JumpServer 登录失败与资产凭据失效），生产 k8s 前端发布仍用对应的发布 skill。执行命令前按全局 Destructive Operations 规则核对资产所属环境。
+
+SSH 网关报资产凭据失效时，网页终端使用同一份凭据，不改用网页终端重试；报告给用户，由 JumpServer 管理员修复。只有用户在当次请求中明确要求用浏览器时才操作网页：在 Web 终端中执行命令使用页面底部 `Batch commands` 的命令输入框与 `Send` 按钮，不向 xterm Canvas 的隐藏 textarea 注入文本，执行后通过终端视口截图核对输出。
