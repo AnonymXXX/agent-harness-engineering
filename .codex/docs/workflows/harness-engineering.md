@@ -30,6 +30,10 @@ Subagent use follows the global/runtime rules; no Worker protocol or fixed deleg
 
 Choose the smallest set of checks that can credibly detect a regression in the changed surface. Add tests for meaningful behavior, not tests that merely reproduce a reversible low-impact edit. Once required checks pass, repeat or broaden them only for new changes, failures, or unresolved concerns. A failed check calls for diagnosis and in-scope repair; it does not automatically require permission.
 
+Scope every check to what changed: lint the changed files, run the unit tests that cover them, and build only the affected application. Do not run whole-repository lint, every test suite, or a full multi-module build unless the change-surface table below calls for it or the user asks.
+
+Do not start a backend service, its middleware, or a local environment to validate a change. Local validation only has to show that the change compiles, will package in CI, and that its added logic is correct; business verification happens in the project's test environment after integration. When the project's normal compile cannot run locally, for example because a private dependency repository is unreachable, compile the changed classes together with the real source files they reference against locally cached libraries, and exercise the new logic with a throwaway harness in the task's temporary directory. Report this as an isolated compile with its scope, not as a full build. Project-specific commands belong in the project's delivery reference.
+
 For an explicitly requested model migration or behavior regression, use the optional [behavior scenarios](../../../.agents/skills/harness-engineering/evals/README.md). They consume model usage and do not run as part of Doctor or ordinary implementation checks. Distinguish actual fixture execution, policy decisions, and untested real-system behavior.
 
 | Change surface | Default validation |
