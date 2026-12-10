@@ -92,7 +92,7 @@ Task branches (`codex/*`, `claude/*`, `pi/*`, `agy/*`) stay local: never push th
 
 主 agent 默认直接完成工作，强制委派保持暂停。仅当运行时允许，且用户明确要求，或独立、边界清晰、可验证的并行任务能实质缩短等待时使用子代理。不恢复旧 Worker 协议或固定派发配额。
 
-请 Gemini/agy、子代理或 Codex 给第二意见时，先盲评（不给自己的结论，要求第一性原理和至少 3 个方向）、再对抗（红队或事前验尸）、逐条验证，汇报分清对方独立提出和附和的内容；见 [Second Opinion](docs/workflows/second-opinion.md)（2026-12-10 用户定）。
+请 Gemini/agy、子代理或 Codex 给第二意见时，先盲评（不给自己的结论，要求第一性原理和至少 3 个方向）、再对抗（红队或假设失败倒推原因）、逐条验证，汇报分清对方独立提出和附和的内容；见 [Second Opinion](docs/workflows/second-opinion.md)（2026-12-10 用户定）。
 
 ## Python Environment
 
