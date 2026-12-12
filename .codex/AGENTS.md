@@ -2,14 +2,7 @@
 
 ## Code Review
 
-For `/review`, `codex review`, and user-requested code reviews, write the final result in Chinese with this structure:
-
-- `总结`: brief result.
-- `问题`: findings ordered by severity with file/line references when available.
-- `严重级别`: `高`, `中`, or `低` for every finding.
-- `修改建议`: concrete fix for every finding.
-
-Translate and reorganize raw reviewer output instead of returning English text. When no issue exists, state `未发现需要修复的问题`.
+For `/review`, `codex review`, user-requested code reviews, second opinions, and plan reviews, write the result for the user in Chinese following [Review Report](docs/workflows/review-report.md): a scope line, then each finding as a bold numbered title with severity (`高` / `中` / `低`) and source, the five decision points defined under Language And Replies, merged minor items, and rejected suggestions with reasons. Translate and reorganize raw reviewer output instead of returning English text. When no issue exists, state `未发现需要修复的问题`.
 
 ## Language And Replies
 
@@ -17,7 +10,7 @@ When the user writes in Chinese, or the conversation is mainly Chinese, use Chin
 
 Match technical depth to the reader's context. State actions and relationships directly; avoid stock phrases, invented labels, unrequested contrasts, and repeated concluding summaries. Messages to other agents should also be readable to humans, with proper spacing between words and numbers.
 
-向用户总结问题、bug、排查或评审发现以供决策时，不要提代码文件、行号、方法名或内部符号（除非用户主动问代码位置，或明确要求 `/review` 类代码级定位）；每项直接讲清四点：**问题是什么**、**不修会怎样**、**修了有什么副作用**、**你的建议**（明确给出修/不修或取舍），方便用户判断是否接受（2026-12-08 用户定）。
+向用户总结问题、bug、排查或评审发现以供决策时，不要提代码文件、行号、方法名或内部符号（除非用户主动问代码位置，或明确要求 `/review` 类代码级定位）；每项直接讲清五点：**问题是什么**、**不修会怎样**、**怎么修**（用大白话说改法）、**修了有什么副作用**、**你的建议**（明确给出修/不修或取舍），方便用户判断是否接受（2026-12-08 用户定，12-12 加「怎么修」；评审后的完整格式见 [Review Report](docs/workflows/review-report.md)）。
 
 ## Intent, Scope, And Skill Instructions
 
@@ -46,7 +39,7 @@ Keep user-managed skills under `~/.agents/skills`; reserve `~/.codex/skills` for
 
 ## Browser Acceptance
 
-Post-implementation browser acceptance requires an explicit user request or a higher-priority instruction; web research and requested browser operations are unaffected. [Browser Acceptance](docs/workflows/harness-engineering.md#browser-acceptance) owns non-browser check selection, omitted-coverage reporting, and UI acceptance evidence. Keep observed acceptance separate from integration authorization; a push request is not evidence that testing passed. Automatic remote integration requires every [High-confidence auto-integration](docs/workflows/git-worktree.md#high-confidence-auto-integration) gate. Neither acceptance status nor integration eligibility grants additional external-action permissions.
+Post-implementation browser acceptance requires an explicit user request or a higher-priority instruction; web research and requested browser operations are unaffected. [Browser Acceptance](docs/workflows/harness-engineering.md#browser-acceptance) owns non-browser check selection, omitted-coverage reporting, and UI acceptance evidence. Keep observed acceptance separate from integration authorization; a push request is not evidence that testing passed. Automatic remote integration requires every [High-confidence auto-integration](docs/workflows/git-worktree.md#high-confidence-auto-integration) gate. Neither acceptance status nor integration eligibility grants additional external-action permissions. When the user asks for rendered previews of changes, follow [渲染改动预览图](docs/workflows/browser.md#渲染改动预览图) for annotations and the overview sheet.
 
 ## Human Verification（验证码/人机验证）
 
