@@ -146,6 +146,7 @@ class SkillIndexTests(unittest.TestCase):
 
         self.assertIn("Browser acceptance:", content)
         self.assertIn("not-applicable | pending | passed", content)
+        self.assertIn("; integration: none | local-only", content)
 
 
     def test_discovers_valid_skills_and_renders_stable_sorted_index(self) -> None:
@@ -258,8 +259,8 @@ class PolicyDocumentationTests(unittest.TestCase):
     def test_browser_acceptance_rule_does_not_block_browser_task_work(self) -> None:
         content = HARNESS_WORKFLOW.read_text(encoding="utf-8")
 
-        self.assertIn("post-implementation acceptance", content)
-        self.assertIn("web research", content)
+        self.assertIn("Post-implementation browser acceptance", content)
+        self.assertIn("Web research", content)
         self.assertIn("authenticated web operations", content)
 
     def test_platform_browsers_replace_ego_browser(self) -> None:
@@ -301,11 +302,11 @@ class PolicyDocumentationTests(unittest.TestCase):
             content = path.read_text(encoding="utf-8")
             self.assertIn("harness-engineering.md#browser-acceptance", content)
         evidence_policy = HARNESS_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("are not acceptance evidence", evidence_policy)
-        self.assertIn("explicit user statement that acceptance passed", evidence_policy)
+        self.assertIn("is never acceptance evidence", evidence_policy)
+        self.assertIn("the user's explicit statement", evidence_policy)
         integration_policy = WORKTREE_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("explicit current-task push request", integration_policy)
-        self.assertIn("Do not ask separately", integration_policy)
+        self.assertIn("do not ask whether acceptance was done", integration_policy)
         self.assertIn("harness-engineering.md#browser-acceptance", integration_policy)
         self.assertNotIn("counts as confirmation that browser acceptance passed", integration_policy)
 
@@ -315,8 +316,8 @@ class PolicyDocumentationTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 content = path.read_text(encoding="utf-8")
-                self.assertIn("Acceptance evidence:", content)
-                self.assertIn("Integration authorization:", content)
+                self.assertIn("Browser acceptance:", content)
+                self.assertIn("; integration:", content)
 
     def test_high_confidence_auto_integration_policy(self) -> None:
         # Verify the complete authorization contract at its single owner.
@@ -338,10 +339,9 @@ class PolicyDocumentationTests(unittest.TestCase):
                     "not-applicable | pending | passed | failed",
                     content,
                 )
-                self.assertIn("Integration basis: none | local-only | explicit-request | high-confidence-policy", content)
-                self.assertIn("High-confidence evidence:", content)
+                self.assertIn("integration: none | local-only | pushed to", content)
 
-        expected_report = "集成依据：满足高置信度自动集成条件"
+        expected_report = "满足自动集成条件"
         for path in (HARNESS_WORKFLOW,):
             with self.subTest(path=path):
                 self.assertIn(expected_report, path.read_text(encoding="utf-8"))

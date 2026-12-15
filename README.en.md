@@ -47,7 +47,7 @@ The agent should compare at least these areas:
 
 | Area | Potential change after adoption |
 | --- | --- |
-| Risk control | Select Fast, Standard, or Heavy Lane checks and use isolated Git worktrees for medium- and high-risk tasks when needed. |
+| Risk control | Select Fast or Standard Lane checks and use isolated Git worktrees for medium- and high-risk tasks when needed. |
 | Skill routing | Choose focused workflows for code design, diagnosis, domain modeling, TDD, and related work. |
 | Validation | Run the smallest credible test, lint, build, or Doctor checks for the affected surface. |
 | Git and platform operations | Use reusable workflows for commits, GitHub operations, and releases with explicit stop conditions. Task branches stay local; validated work can be pushed straight to non-production branches such as `dev`, `test`, or `uat`, and the agent asks before cleaning up the worktree. |

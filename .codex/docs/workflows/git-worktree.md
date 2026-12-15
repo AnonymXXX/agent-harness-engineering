@@ -30,50 +30,32 @@ Apply the worktree-creation steps below only when isolation is needed under the 
 - Before creating the task worktree, identify existing changes and preserve them in the original worktree. Dirty or overlapping paths do not by themselves block a separate worktree: start from a verified committed base and reconstruct only attributable, authorized task changes there. If required uncommitted dependencies cannot be separated or their inclusion is not authorized, prepare the dependency diff and ask only about that scope.
 - Record the integration branch commit as the immutable task base before creating the task worktree. Keep that OID available for remote preflight and safe local synchronization.
 - Name the task branch `<agent>/<task-slug>` after the agent doing the work: `codex/` for Codex, `claude/` for Claude Code, `pi/` for pi, `agy/` for Antigravity CLI. Never give another agent's work a `codex/` branch.
-- Place the worktree in a sibling directory, such as `../<repo-name>.worktrees/<task-slug>`.
+- Place the worktree in a sibling directory such as `../<repo-name>.worktrees/<task-slug>`, or in the runtime's standard location (Claude Code: `<repo>/.claude/worktrees/<task-slug>`, which cleanup also recognizes).
 - Do all implementation, edits, and validation inside that worktree.
-- Treat this section as a checklist: inspect status, determine the integration branch, create the task worktree, switch into it, implement there, validate there, commit there when appropriate, then merge back only under the rules below.
-- If a concrete isolation requirement remains unmet, resolve it before the affected edit; continue independent safe work. Do not create a worktree merely to satisfy a lane label or reporting convention.
 
 ## Worktree Bootstrap
 
-After creating a task worktree, prepare that worktree before editing:
+After creating a task worktree, switch all subsequent commands, reads, edits, tests, and builds to its absolute path.
 
-- Immediately switch all subsequent commands, file reads, edits, patches, tests, and builds to the task worktree's absolute path. Do not keep operating from the original worktree.
-- Record or restate the task worktree path in the working notes before the first edit.
-- Run `uv run ~/.agents/skills/harness-engineering/scripts/worktree_bootstrap.py <absolute-worktree-path>` automatically before the first edit.
-- The bootstrap runs an executable project `scripts/bootstrap-worktree.sh` first when present. Otherwise it uses `package.json#packageManager` or one unambiguous lockfile to select `pnpm install --frozen-lockfile`, `npm ci`, `yarn install --immutable`, or `bun install --frozen-lockfile`.
-- Multiple package-manager lockfiles without a declaring `packageManager`, a declared manager without its lockfile, invalid metadata, or a failed command stops bootstrap. A non-Node worktree with no project hook is a successful no-op. Use `--dry-run` to inspect the selected command.
-- Run only non-destructive, project-documented preparation commands that local tests or builds require, such as type/shared package builds, Prisma/client generation, GraphQL/OpenAPI/protobuf codegen, or other generated-type commands.
-- Bootstrap grants no authority to run migrations, seeds, database resets, deploys, uploads, production service calls, or other external mutations. Check existing authorization for the exact operation, target, data, and side effects; execute only when covered. If new authorization is required, ask before that operation while continuing independent safe work.
-- If bootstrap fails, diagnose the environment or dependency issue and pause only edits or checks that require the missing dependency or generated artifact. Continue independent safe edits and non-dependent checks. Do not treat missing dependencies as application failures or report blocked validation as passed; complete required validation before integration.
-- Never substitute a symlink to another checkout's `node_modules`, virtualenv, or build output for bootstrap. The source may be missing or installed from a different lockfile, and the resulting failures get misreported as missing tools or configuration. Likewise, do not let `npx` fetch a tool the project already declares; when the declared version is not installed, report that check as blocked.
-- If any edit or patch accidentally lands in the original worktree, stop implementation, move the intended change into the task worktree, and restore the original worktree without using destructive checkout/reset commands unless explicitly requested.
+A fresh worktree has no installed dependencies. Before the first check or build in it that needs installed dependencies or generated artifacts, run `uv run ~/.agents/skills/harness-engineering/scripts/worktree_bootstrap.py <absolute-worktree-path>`. Edits do not wait for it, and a task whose checks need no installed dependencies skips it.
+
+- The script runs an executable project `scripts/bootstrap-worktree.sh` when present; otherwise it picks `pnpm install --frozen-lockfile`, `npm ci`, `yarn install --immutable`, or `bun install --frozen-lockfile` from `package.json#packageManager` or one unambiguous lockfile, and stops on ambiguity or failure. Non-Node worktrees without a hook are a no-op; `--dry-run` shows the command.
+- Run only non-destructive, project-documented preparation that local checks need (shared package builds, client/codegen). Bootstrap grants no authority for migrations, seeds, database resets, deploys, uploads, or production calls.
+- If bootstrap fails, pause only the checks that need it and never report blocked validation as passed.
+- Never symlink another checkout's `node_modules`, virtualenv, or build output instead of bootstrapping, and do not let `npx` fetch a tool the project already declares; report such a check as blocked.
+- If an edit accidentally lands in the original worktree, move it into the task worktree and restore the original without destructive checkout/reset unless explicitly requested.
 
 ## Long-Running Worktree Ledger
 
-When a task worktree remains unmerged or dirty beyond the current session, record a short status ledger in the integration or main worktree's execution-plan area or equivalent durable notes. The ledger belongs to the cross-task project entrypoint by default, not only to the feature worktree, so future sessions can discover unfinished task work from main.
+Write a ledger entry only when a task ends with its worktree unmerged or dirty and the user may not see the final report, typically an unattended or background job. Otherwise the final report plus the [Cleanup Choice](#cleanup-choice) lock reason is enough. Put the entry in the main worktree's execution-plan area (template: `assets/project-harness/worktree-ledger.md`) so later sessions find it from main: path and branch, intended task, state, changed-file summary, latest validation, the one-line acceptance/integration status from [Browser Acceptance](harness-engineering.md#browser-acceptance), and the next step. Cleanup retains ledgered worktrees.
 
-Each ledger entry should include:
-
-- worktree path and branch;
-- intended task or feature;
-- current state, such as clean, dirty, committed but unmerged, stale, or missing on disk;
-- concise changed-file summary from `git status --short` or `git diff --stat`;
-- latest validation result if known;
-- browser acceptance state and verification evidence, plus a separate integration basis and operation/target authorization source, following [Browser Acceptance](harness-engineering.md#browser-acceptance);
-- concrete next step, such as continue, review, commit, merge, clean up, or ask the user.
-
-If you discover an existing dirty or stale task worktree, inspect it read-only and record the status before taking action. Do not automatically delete, prune, reset, merge, or discard a lingering worktree unless the user explicitly asks or the worktree is proven fully merged and clean under the cleanup rules below.
-
-Do not leave the integration or main worktree dirty just to record ledger status. If the current task created a ledger or rule-documentation update that is path-isolated, stage it by explicit path and commit it separately, even when unrelated local changes exist elsewhere in the integration or main worktree. Mark that commit in the working notes as a Harness-created docs-only commit. If the ledger update is not path-isolated or overlaps unrelated user changes, do not write it; include the proposed ledger text in the final response instead.
+Write it only when the ledger file is path-isolated from user changes, and commit it separately by explicit path; otherwise put the proposed entry in the final report. A discovered dirty or stale task worktree is inspected read-only; never delete, prune, reset, merge, or discard it unless the user asks or the cleanup rules below prove it merged and clean.
 
 ## After Completing The Task
 
-- Run the relevant validation commands. For UI-affecting work, [Browser Acceptance](harness-engineering.md#browser-acceptance) owns non-browser check selection and omitted-coverage reporting.
-- If validation passes, automatically commit small low-risk implementation changes unless the task is exploratory, temporary, explicitly marked no-commit, or the user asks to inspect the diff first. Load `git-auto-commit` first and follow its grouping and message rules; every automatic commit counts.
-- For medium or large changes, briefly summarize the diff and validation result before committing, then continue without waiting unless the user asked to inspect the diff first or a stop condition applies.
-- Treat validated commit, eligible local auto-merge, separately authorized remote integration, and cleanup as the normal autonomous completion path. Do not end with "ready to merge" or ask the user to repeat a merge request when the applicable gates pass. Record acceptance evidence and integration basis separately under [Browser Acceptance](harness-engineering.md#browser-acceptance). A commit-only request does not itself authorize integration.
+- Run the relevant validation commands.
+- If validation passes, commit (through `git-auto-commit`) unless the task is exploratory, temporary, explicitly no-commit, or the user asked to inspect the diff first. For medium or large changes, summarize the diff and validation first, then continue without waiting.
+- Validated commit, eligible local auto-merge, separately authorized remote integration, and cleanup are the normal autonomous completion path; do not end with "ready to merge". A commit-only request does not itself authorize integration.
 - Before committing, verify the staged diff contains only attributable task changes and report proportionate validation. Working in the main directory needs no special justification. Never stage a mixed file wholesale just to complete the commit step.
 - Keep local-target maintenance separate from remote integration. A divergent local `uat`, `main`, or other integration branch is not evidence that the remote target requires an MR and must not block an otherwise safe remote fast-forward.
 - Apply [Local Auto-Merge](#local-auto-merge) independently of remote push authorization. If local state prevents merging, preserve it without blocking an independently safe remote integration.
@@ -101,13 +83,13 @@ Verify `git merge-base --is-ancestor <task-commit> <local-target>` after integra
 
 ## Cleanup Choice
 
-After the task commit is verified in its local or remote target, remove the current-task worktree and branch without asking when all of these hold: the task commit is contained in the target, `git status --porcelain --ignored` shows nothing beyond rebuildable output (such as `node_modules` or `dist`), the worktree is not locked, no running process has it as its working directory (`lsof -d cwd`), nothing in it changed recently (check with `find <path> -mmin -180`; the BSD-style `-newermt '-3 hours'` is not portable and can silently match nothing), and the user has not asked to keep it in this task. Run `git worktree remove <path>` and `git branch -d <task-branch>`, never forcing either, and report the removal in one line (user decision, 2026-12-09: the per-task question had been answered with cleanup 37 of 38 times). Ignored files that cannot be rebuilt, such as upload keys, logs, or generated package data, count as remaining content.
+After the task commit is verified in its local or remote target, remove the current-task worktree and branch without asking when all of these hold: the task commit is contained in the target, `git status --porcelain --ignored` shows nothing beyond rebuildable output (such as `node_modules` or `dist`), the worktree is not locked, no running process has it as its working directory (`lsof -d cwd`), nothing in it changed recently (check with `find <path> -mmin -180`; the BSD-style `-newermt '-3 hours'` is not portable and can silently match nothing), and the user has not asked to keep it in this task. Run `git worktree remove <path>` and `git branch -d <task-branch>`, never forcing either, and report the removal in one line (user decision, 2026-12-09). Ignored files that cannot be rebuilt, such as upload keys, logs, or generated package data, count as remaining content.
 
 When anything remains, or containment is in doubt, do not remove the worktree. Ask through the structured input tool (`AskUserQuestion` in Claude Code; background jobs also write a `needs input:` line) with two options, `清理 worktree 和本地分支` and `保留`, naming what remains. On `清理`, recheck that the worktree is contained and that nothing the user wants would be lost, run `git worktree unlock <path>` if it was locked, then `git worktree remove <path>` and `git branch -d <task-branch>`; never force either. On `保留` or no answer, run `git worktree lock --reason "用户选择保留" <path>` so [Periodic Stale Cleanup](#periodic-stale-cleanup) skips it, and report the path and branch. An explicit cleanup or keep request in the current task already answers the question. The 钉钉开发助手 (`dingtalk-assistant`) is pre-answered `清理` for its own `claude/devbot-<id>` worktrees after their uat push succeeds (user decision, 2026-12-03): the daemon runs the same rechecks, never forces, retains locked or unclean worktrees, and reports the result on the card; agents it starts neither ask nor clean up.
 
 ## Periodic Stale Cleanup
 
-Do not run the global cleanup scan for Fast Lane work. For Standard or Heavy Lane completion, run `uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py cleanup --safe --older-than-days 7 --if-due`. It records each successful run per repository in `~/.agents/state/harness-cleanup.json` and skips repositories cleaned within the last 24 hours, so the agent never needs to remember when cleanup last ran.
+Stale cleanup runs weekly as the launchd job `com.anonym.harness-cleanup` (installed by `scripts/install-harness-cleanup.sh` in the Harness repository, Mondays 10:00, scanning `~/Documents/jobs` and the Harness repository; log at `~/.agents/state/harness-cleanup.log`). Agents do not run it as part of finishing a task. Run `harness_doctor.py cleanup --safe --dry-run --repo-root <root>` manually only for diagnosis or when the user asks. Each successful run is recorded per root in `~/.agents/state/harness-cleanup.json`.
 
 Cleanup automatically removes only stale agent task worktrees (`codex/*`, `claude/*`, `pi/*`, `agy/*`) that are clean (ignored files other than rebuildable output such as `node_modules` or `dist` also count as unclean), fully merged into their integration branch, unlocked, not ledgered, and unused as any process cwd. Age is the newest of directory creation time, directory modification time, and branch commit time. Dirty, unmerged, detached, other-prefix, unknown, active, locked, and ledgered worktrees are retained. It also deletes, with `git branch -d`, old agent branches that no worktree uses, that the integration branch already contains, and that no ledger mentions. The integration branch is the main checkout's branch; when that checkout is bare, detached, or on an agent task branch, the whole repository is skipped. Cleanup failure is reported and leaves uncertain worktrees untouched; it does not retroactively invalidate completed implementation work.
 
@@ -130,7 +112,7 @@ Remote integration uses the latest remote target as its source of truth. It does
 
 Task branches stay local. Never push a `codex/*`, `claude/*`, `pi/*`, or `agy/*` task branch to a remote, whether for backup, review, or the end of a background job; update the target directly with `git push origin <task-branch>:<target-branch>`. Only a user-authorized [MR Flow](#mr-flow) may publish the source branch, and it deletes that remote branch after merge. When the target is persistently authorized and the gates below pass, integration is part of finishing the task, not a follow-up request.
 
-For UI-affecting work, an explicit current-task push request, including push-only or commit-and-push wording, permits continuing without unrequested browser acceptance after project-required validation and integration preflight. Do not ask separately whether acceptance was completed. Follow [Browser Acceptance](harness-engineering.md#browser-acceptance) to record the actual evidence and the request as integration basis; do not turn the request into a passing test result. This does not override a required project approval, expressly required acceptance, or a known unresolved failure. The push request does not authorize production operations, tags, force pushes, other remotes, or MR/PR creation or merge; their existing authorization rules still apply.
+For UI-affecting work, an explicit current-task push request lets integration proceed without unrequested browser acceptance after required validation and preflight; do not ask whether acceptance was done, and do not report the request as a passing test. It does not override required project approval, expressly required acceptance, or a known unresolved failure, and it authorizes no production operation, tag, force push, other remote, or MR/PR.
 
 ### High-confidence auto-integration
 
@@ -144,7 +126,7 @@ These gates govern remote integration; local completion follows [Local Auto-Merg
 6. Preflight returns `DIRECT_FF`, a safely handled `REBASE_THEN_FF`, or `ALREADY_INTEGRATED`.
 7. The change has no production, tag, force-push, other-remote, data-migration, permission, security-sensitive, or unauthorized external side effect.
 
-For qualifying work, record integration basis as `high-confidence-policy` and save the automatic-check results, static final-diff review, and target branch as evidence. Record actual browser acceptance separately under [Browser Acceptance](harness-engineering.md#browser-acceptance). This policy does not override required project approval, expressly required acceptance, or known unresolved failures. Then complete validation, commit, preflight, normal non-forced push when needed, remote ancestry verification, applicable post-integration validation, and the [Cleanup Choice](#cleanup-choice). A failed check, doubtful review, skipped critical check, dirty or unisolated worktree, ineligible or prohibited target, excluded side effect, `STOP`, or `MR_REQUIRED` stops auto-integration and retains the task worktree. `MR_REQUIRED` is report-only unless the user separately authorizes the MR/PR flow.
+For qualifying work, report `满足自动集成条件` in the one-line status from [Browser Acceptance](harness-engineering.md#browser-acceptance). This policy does not override required project approval, expressly required acceptance, or known unresolved failures. Then complete validation, commit, preflight, normal non-forced push when needed, remote ancestry verification, applicable post-integration validation, and the [Cleanup Choice](#cleanup-choice). A failed check, doubtful review, skipped critical check, dirty or unisolated worktree, ineligible or prohibited target, excluded side effect, `STOP`, or `MR_REQUIRED` stops auto-integration and retains the task worktree. `MR_REQUIRED` is report-only unless the user separately authorizes the MR/PR flow.
 
 Normal non-forced updates to `origin/dev`, `origin/develop`, `origin/test`, and `origin/uat` have built-in persistent authorization after project-required validation and preflight pass. This authorization includes known non-production CI and deployment effects triggered by those branch updates.
 
@@ -186,7 +168,7 @@ A project rule or current-task instruction such as "do not push" overrides every
 - An authorization to "push and merge" covers pushing the current task branch, creating its MR/PR, merging it, and deleting the merged current-task source branch. Push-only authorization does not authorize creating or merging an MR.
 - Use the project's configured provider workflow. For GitHub platform objects use `github-cli-ops`; for GitLab use the established authenticated CLI or the platform browser (Codex Chrome plugin / Claude in Chrome) without bypassing platform policy.
 - Wait for required automated checks when they exist. If human approval is required, leave the MR open and report that blocker rather than approving on someone else's behalf.
-- An explicit MR/PR request supplies authorization only for the requested operations. Apply the same unrequested-browser-acceptance rule as an explicit push, while keeping acceptance evidence separate under [Browser Acceptance](harness-engineering.md#browser-acceptance). A push-only request does not authorize MR/PR creation or merge.
+- An explicit MR/PR request supplies authorization only for the requested operations and follows the same browser-acceptance rule as an explicit push.
 - When the shared task branch contains multiple commits for one requirement, enable the platform's squash option before merge. Do not rewrite or force-push the shared source branch merely to make its intermediate history cleaner.
 - When checks pass and no human approval is required, merge automatically using the repository's configured merge method. If the required platform flow only offers a merge commit, the configured merge method counts as project permission when the user already authorized push and merge; report the resulting merge commit.
 - Verify the task commit is contained in the remote target after merge, then delete the merged current-task remote branch when the platform has not already done so and complete normal local cleanup.
@@ -194,17 +176,14 @@ A project rule or current-task instruction such as "do not push" overrides every
 
 ## Stop And Ask
 
-Stop the affected operation and ask only when necessary input or authorization remains unresolved after safe preparation. Existing authorization continues to apply. Continue independent authorized local work; never bypass `STOP`, `MR_REQUIRED`, protected user state, or external-action boundaries. Ask before the affected operation if:
+Stop only the affected operation, and only when necessary input or authorization remains unresolved after safe preparation; keep doing independent authorized work. Ask before the affected operation when:
 
-- The target integration branch is ambiguous.
-- Existing changes cannot be attributed or safely isolated without overwriting user work or including unauthorized dependencies. First inspect the diff and try a separate worktree from a verified base; an unrelated dirty file is not a reason to ask.
-- The task worktree contains changes of unresolved ownership that cannot be left intact while completing the authorized task.
-- Validation remains blocked after reasonable in-scope diagnosis, and the next step needs new scope, authority, or unavailable input. A repairable test failure does not require confirmation; diagnose, fix, and rerun the affected checks before integration.
-- A remote High-confidence auto-integration gate is unmet, the remote operation is required for the requested outcome, and no separate current-task authorization covers it. An optional unauthorized push is reported as not performed; it does not block eligible local completion.
-- A rebase or merge conflict requires an unresolved product, contract, ownership, or authorization decision. Resolve mechanical conflicts within the authorized task when repository evidence determines the result, preserve both sides' intended behavior, and rerun relevant validation. Never use conflict resolution to discard user changes, rewrite shared history, or bypass `STOP` or `MR_REQUIRED`.
-- Remote preflight returns `STOP`, target movement repeatedly prevents a stable update, or the remote target is ambiguous.
-- Integration would require force push, reset, rebasing a shared branch, deleting unmerged work, changing branch protection or repository settings, or bypassing required platform approval.
-- A remote push is required but neither current-task authorization nor the persistent non-production authorization applies.
-- A branch update is known to trigger production deployment, publication, migration, or another external side effect not covered by the persistent non-production authorization.
+- the integration branch or remote target is ambiguous;
+- existing changes cannot be attributed or isolated without overwriting user work or including unauthorized dependencies (an unrelated dirty file is not a reason);
+- validation stays blocked after reasonable diagnosis and the next step needs new scope, authority, or unavailable input (a repairable failure is simply fixed);
+- a conflict needs a product, contract, ownership, or authorization decision. Resolve mechanical conflicts within the authorized task when repository evidence determines the result, preserving both sides' intent and rerunning affected checks. Never use conflict resolution to discard user changes, rewrite shared history, or bypass `STOP` or `MR_REQUIRED`;
+- preflight returns `STOP`, or target movement repeatedly prevents a stable update;
+- the remote operation is required but no current-task or persistent authorization covers it, or a branch update would trigger production, publication, migration, or another uncovered side effect;
+- integration would need a force push, reset, rebasing a shared branch, deleting unmerged work, changing branch protection or repository settings, or bypassing platform approval.
 
-The built-in persistent authorization is exact: remote `origin` and target `dev`, `develop`, `test`, or `uat`. Another target requires either current-task authorization or a qualifying user-confirmed project or domain policy defined above.
+An optional unauthorized push is reported as not performed and does not block local completion. Never bypass `STOP`, `MR_REQUIRED`, protected user state, or external-action boundaries.

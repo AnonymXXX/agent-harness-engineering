@@ -41,7 +41,7 @@ Agent 应重点比较以下方面：
 
 | 方面 | 接入后可能发生的变化 |
 | --- | --- |
-| 风险控制 | 按 Fast、Standard、Heavy Lane 选择检查强度，中高风险任务在必要时使用独立 Git worktree。 |
+| 风险控制 | 按 Fast、Standard 两档 Lane 选择检查强度，中高风险任务在必要时使用独立 Git worktree。 |
 | Skill 路由 | 根据代码设计、故障诊断、领域建模、TDD 等任务自动选择专业工作流。 |
 | 验证 | 根据修改范围运行最小但可信的测试、lint、构建或 Doctor 检查。 |
 | Git 与平台操作 | 提交、GitHub 操作和发布走可复用流程并保留明确的停止条件；任务分支只留本地，验证通过后可直接推到 `dev`、`test`、`uat` 等非生产分支，清理 worktree 前先问你。 |
