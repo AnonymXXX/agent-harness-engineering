@@ -95,16 +95,10 @@ Use `uv run` or the project's `.venv/bin/python` / `venv/bin/python`; do not ass
 
 ## Image Generation
 
-- 每次要生图，先用结构化选项问用户用 Codex 还是 Gemini，不默认直接出（2026-11-24 用户定）。同一句里已点名用哪个、或同一批图补出 / 重出时沿用已选的，不重复问。
+- 生图默认直接用 Codex，不再先问 Codex 还是 Gemini；仅在用户明确指定 Gemini 时走 Gemini（2026-12-20 用户定）。
 - 选 Codex：`baoyu-image-gen --provider codex-cli`，模型固定为 `gpt-6.1-sol`、reasoning `high`、不开 fast，出了新版 sol 也不换（2026-11-19 用户定）。该脚本没有模型参数，用 PATH 前置垫片 `~/.local/share/agent-shims/codex-imagegen/codex` 注入。
 - 选 Gemini：用 `gemini-image-gen` skill（Nano Banana 2.1，key 在钥匙串 `gemini-api-key`），先出一张给用户看效果再批量。
 - 需要游戏、界面等素材（单个角色、道具、图标、贴图）时：Codex 直接生成透明背景 PNG（提示词写明要 alpha 通道、背景完全透明、不要画地面和阴影底色），不要先出纯色底再抠图；Gemini 给不了透明，按 skill 里的表出纯白 / 绿幕 / 品红底再抠。场景图、整页效果图不在此列。
-- 生成图片或渲染预览图后主动用 `open` 打开预览（2026-12-10 用户定，取代 11-27 不打开旧规），回复里仍给出完整路径；一批候选拼对比图并主动 `open` 对比图。
-- 命令行环境下生成的其他面向用户的资源文件或目录（音频、视频、素材目录、导出文件、构建包等），完成后主动用 `open -R <file>` 或 `open <dir>` 打开访达定位（2026-12-10 用户定），回复里仍给出完整路径；`.md` 文档预览仍走下方 `mdpreview`。
-
-## Markdown Preview
-
-用 MacDown 打开 `.md` 文件时，默认调用 `~/.local/bin/mdpreview <file.md>` 以纯预览模式在 `MacDown 3000` 中打开（左侧原文栏宽度为 0），不要直接用 `open -a MacDown` 或 `open -a "MacDown 3000"`（2026-11-29 用户定）。若该文档已在 `MacDown 3000` 中打开且显示了原文栏，先关闭该窗口再调用 `mdpreview` 使其生效。
 
 ## Documentation And Harness Health
 
