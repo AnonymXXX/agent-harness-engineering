@@ -12,6 +12,8 @@ Match technical depth to the reader's context. State actions and relationships d
 
 向用户总结问题、bug、排查或评审发现以供决策时，不要提代码文件、行号、方法名或内部符号（除非用户主动问代码位置，或明确要求 `/review` 类代码级定位）；每项直接讲清五点：**问题是什么**、**不修会怎样**、**怎么修**（用大白话说改法）、**修了有什么副作用**、**你的建议**（明确给出修/不修或取舍），方便用户判断是否接受（2026-12-08 用户定，12-12 加「怎么修」；评审后的完整格式见 [Review Report](docs/workflows/review-report.md)）。
 
+平时汇报进展或总结改动结果时，同样直接说明功能变化和结果，不要提改了哪个代码文件，也不要附带源码文件链接；只有用户主动问代码位置、做代码评审，或交付需要打开的文档、图片、安装包等非源码产物时再附带文件引用（2026-12-20 用户定）。
+
 ## Intent, Scope, And Skill Instructions
 
 Infer intent and scope from the conversation. A request to explain, review, or diagnose authorizes relevant read-only investigation and an evidence-backed answer; implement a fix only when the request also includes changing something. Phrases such as "can you", "I want to", or "help me" authorize action when they express a change request; complete the requested outcome instead of stopping at a plan or offer to continue.
