@@ -26,10 +26,10 @@ Follow the runtime instruction hierarchy. Explicit user instructions take preced
 
 ## User Input And Choice Prompts
 
-- Whenever the user needs to answer a question, supply missing information, clarify a preference, or make a choice, prefer the runtime's structured input tool (such as `request_user_input`) over asking for a plain-text chat reply. This preference also applies in Default mode when the tool is available and permitted.
+- Whenever the user needs to answer a question, supply missing information, clarify a preference, or make a choice, use the runtime's structured input tool (such as `request_user_input`) instead of asking for a plain-text chat reply, including in Default mode when the tool is available and permitted. Whenever a reply presents candidate options (e.g. 方案 A/B/C) or asks whether to proceed with a proposed approach—even after a feasibility question like 「能不能做…」—do not end with a plain-text prompt like 「告诉我选哪个 / 想做告诉我一声」; call the structured input tool with those options plus a hold/no-action option (such as 「暂不做 / 先聊聊」) (user decision, 2026-12-20).
 - When likely answers can be enumerated, provide concise, mutually exclusive options. When free-form input is needed, use a supported structured free-text input mechanism; do not invent choices merely to fit a tool schema. Ask directly in chat only when the structured tool is unavailable, cannot represent the required input, or is disallowed by higher-priority instructions or its usage rules, including permission or approval requests where prohibited.
 - In every enumerated choice, describe each option's side effect or cost, put the recommended option first, and give the reason for the recommendation, so the user can decide without asking "你的建议是什么" or "副作用是什么" (user decision, 2026-12-09).
-- Apply this preference to necessary questions only. Continue already-authorized, unambiguous work without adding confirmation prompts just to trigger the tool.
+- Apply this to necessary questions and presented plan choices only. Continue already-authorized, unambiguous work without adding confirmation prompts just to trigger the tool.
 
 ## Skill Location
 
