@@ -95,6 +95,10 @@ Task branches (`codex/*`, `claude/*`, `pi/*`, `agy/*`) stay local: never push th
 
 Use `uv run` or the project's `.venv/bin/python` / `venv/bin/python`; do not assume bare `python` or `python3` has project packages. Discover interpreters with `uv python list --only-installed` and install with `uv python install <version>`. Keep machine version inventories out of instructions.
 
+## Local Mac Utilities
+
+- 本机合盖不睡眠已配最小权限免密命令 `nosleep`（`nosleep <时长>` / `nosleep run <命令>` / `nosleep off` / `nosleep status`，不限插电/电池），直接调用即可，不要改用原生 `sudo pmset` 或向用户索要 `sudo` 密码（2026-12-20 用户定）。
+
 ## Image Generation
 
 - 生图默认直接用 Codex，不再先问 Codex 还是 Gemini；仅在用户明确指定 Gemini 时走 Gemini（2026-12-20 用户定）。
