@@ -48,10 +48,10 @@
 
 ## Git Authorization And History
 
-按 [Git 工作流](docs/workflows/git-worktree.md) 完成隔离、验证、提交、预检、集成及[清理](docs/workflows/git-worktree.md#cleanup-choice)。
+按 [Git 工作流](docs/workflows/git-worktree.md) 分阶段读取。在目标分支直接提交时跳过工作树创建、合并和[清理](docs/workflows/git-cleanup.md#cleanup-choice)细则，仍须判断是否应远端集成。
 
 - 同一需求及连续反馈最终一个内容提交，无关改动分开。每次提交或 amend 前加载 `git-auto-commit`，中文标题少于 50 字写主改动，次要内容放正文。不得自动改写共享历史或已集成的目标。
-- 完成符合条件的[本地合并](docs/workflows/git-worktree.md#local-auto-merge)，本地合并不授权推送。用户明确要求或满足全部[自动集成条件](docs/workflows/git-worktree.md#high-confidence-auto-integration)时完成已授权远端集成。`STOP` 或 `MR_REQUIRED` 时停止该项集成，保留工作树并说明原因。
+- 完成符合条件的[本地合并](docs/workflows/git-local.md#local-auto-merge)，本地合并不授权推送。用户明确要求或满足全部[自动集成条件](docs/workflows/git-remote.md#high-confidence-auto-integration)时完成已授权远端集成。`STOP` 或 `MR_REQUIRED` 时停止该项集成，保留工作树并说明原因。
 - 验证和预检通过后，长期授权覆盖 `origin/dev`、`origin/develop`、`origin/test`、`origin/uat` 的非强制推送及已知非生产 CI/部署。按工作流扩展时，须有用户确认的仓库白名单，且仅限明确限定的 `origin` 既有非生产目标。项目或本次任务的禁令优先。
 - 其他目标或远端、生产影响、标签、强推、创建或合并 MR/PR 均须明确授权。分支保护、仓库设置和平台权限须单独点名授权。
 - 生产目标或影响、标签和强推的授权仅限本次指定的仓库或组件、目标及当时的提交。后续修复、新功能、反馈或新增提交即使在同一会话内，也不能沿用这类授权。

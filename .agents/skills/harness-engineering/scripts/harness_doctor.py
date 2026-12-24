@@ -1381,6 +1381,9 @@ def _harness_checks(home: Path, skills: Sequence[dict[str, Any]]) -> list[dict[s
         home / ".codex" / "AGENTS.md",
         home / ".codex" / "docs" / "workflows" / "harness-engineering.md",
         home / ".codex" / "docs" / "workflows" / "git-worktree.md",
+        home / ".codex" / "docs" / "workflows" / "git-local.md",
+        home / ".codex" / "docs" / "workflows" / "git-remote.md",
+        home / ".codex" / "docs" / "workflows" / "git-cleanup.md",
         home / ".codex" / "docs" / "workflows" / "document-gardening.md",
         home
         / ".agents"

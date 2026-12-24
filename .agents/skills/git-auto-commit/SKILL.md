@@ -67,7 +67,7 @@ Use [message examples](references/git-commit-command.md) only when preparing a c
 - Commit one requirement-level logical group at a time, then rerun `git status --short`.
 - Continue until the requested changes are committed or the remaining files are intentionally left out.
 - Respect an existing staged set unless it is obviously broken and the user explicitly asks for regrouping.
-- If the user also asks to push, follow [Git Worktree Workflow](../../../.codex/docs/workflows/git-worktree.md#remote-integration): inspect the target and task range, converge unshared commits, validate, and run integration preflight before an authorized push.
+- For a requested push or a potentially eligible automatic update, follow [Remote Integration](../../../.codex/docs/workflows/git-remote.md#remote-integration) for authorization, commit convergence, validation and preflight.
 - If push fails, report the exact error and keep the local commit intact.
 - For commits with a body, use this safe sequence: write a temporary message file, `git commit -F <message-file>`, verify with `git log --format=%B -1 HEAD`, then remove the temporary file.
 

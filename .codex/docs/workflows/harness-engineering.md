@@ -35,7 +35,7 @@ Acceptance and integration are reported separately, and neither grants permissio
 
 `浏览器验收：<未执行 | 通过（谁、怎么验的）| 失败（现象）| 不适用>；集成：<仅本地 | 已推 <target>（用户要求 / 满足自动集成条件）| 未集成（原因）>`
 
-`满足自动集成条件` means every gate in [High-confidence auto-integration](git-worktree.md#high-confidence-auto-integration) passed.
+`满足自动集成条件` means every gate in [High-confidence auto-integration](git-remote.md#high-confidence-auto-integration) passed.
 
 Use `通过` only with an actual Agent check or the user's explicit statement. A push request or policy eligibility is never acceptance evidence. When acceptance is pending and the user will test it, add the entry URL or page and the few steps to check. Keep known failures visible until resolved.
 
@@ -77,7 +77,7 @@ When durable documentation changes, follow [Document Gardening](document-gardeni
 
 ## Plans And Ledgers
 
-Create an execution plan only after execution begins and only when a larger, interruptible, or operational task benefits from resumable state; keep it as a progress ledger with source requirement, per-item status, blockers, validation/deployment status, and concrete next steps. Unmerged worktrees follow the Git workflow's [Long-Running Worktree Ledger](git-worktree.md#long-running-worktree-ledger) rule.
+Create an execution plan only after execution begins and only when a larger, interruptible, or operational task benefits from resumable state. Keep it as a progress ledger with source requirement, per-item status, blockers, validation/deployment status, and concrete next steps. Unmerged worktrees follow the Git workflow's [Long-Running Worktree Ledger](git-cleanup.md#long-running-worktree-ledger) rule.
 
 At the end of a task, mention rule capture, executable checks, or documentation gardening only when one of them actually changed.
 
@@ -91,4 +91,4 @@ uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py doctor
 
 After adding, removing, renaming, installing, copying, or migrating a user-managed skill, also run `harness_doctor.py index --write` then `index --check`. Only `index --write` changes anything (`~/.agents/skills-index.md`). `doctor --full` (optionally `--section skills|worktrees`) is for periodic maintenance or diagnosis; `doctor --full --section docs --repo-root <repo>` only when [Document Gardening](document-gardening.md) deep mode calls for it. Warnings fail only under `--strict`; Doctor findings never authorize unrelated repairs.
 
-Stale worktree cleanup runs weekly as a scheduled job, not as part of any task; see [Periodic Stale Cleanup](git-worktree.md#periodic-stale-cleanup).
+[Periodic Stale Cleanup](git-cleanup.md#periodic-stale-cleanup) runs weekly. Leave it to the scheduled job during normal tasks.

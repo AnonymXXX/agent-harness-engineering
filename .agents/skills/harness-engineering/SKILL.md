@@ -16,11 +16,11 @@ First separate a request for an answer, review, or diagnosis (read-only, no lane
 - **Fast Lane:** a clear, cohesive local change with none of the sensitive surfaces below. Follow the contract in this file.
 - **Standard Lane:** anything broader, or any change touching a sensitive surface: shared contracts or configuration, dependencies, generated artifacts, migrations, releases, deployment, production operations, data, permissions, or security. Read [Harness Engineering](../../../.codex/docs/workflows/harness-engineering.md) for validation and knowledge capture.
 
-Either lane works in the main working directory by default. [Git Worktree Workflow](../../../.codex/docs/workflows/git-worktree.md) owns when a separate worktree is justified, plus commits, integration, and cleanup; read it for any Git change beyond a single local commit. Resolve symlink targets before choosing the owning repository.
+Default to the main working directory in either lane. Resolve symlink targets before choosing the owning repository. The [Git workflow](../../../.codex/docs/workflows/git-worktree.md) covers isolation and completion. Follow only the links for the current stage. A single local commit on the intended branch needs no setup, merge or cleanup guide. Check remote eligibility separately.
 
 ## Fast Lane Contract
 
-Inspect the relevant code, make the scoped edit, and run `git diff --check` plus the narrowest useful existing lint/test and project-required checks. Add tests only for meaningful behavior or regression risk; once checks pass, repeat them only for new changes or failures. No task worktree, durable documents, plans, full builds, or cleanup scans unless requested or evidence requires escalation. Then commit and apply [Local Auto-Merge](../../../.codex/docs/workflows/git-worktree.md#local-auto-merge) when the work is isolated, unless the user excludes them.
+Inspect the relevant code, make the scoped edit, and run `git diff --check` plus the narrowest useful existing lint/test and project-required checks. Add tests only for meaningful behavior or regression risk. Once checks pass, repeat them only for new changes or failures. No task worktree, durable documents, plans, full builds, or cleanup scans unless requested or evidence requires escalation. Then commit and apply [Local Auto-Merge](../../../.codex/docs/workflows/git-local.md#local-auto-merge) when the work is isolated, unless the user excludes them.
 
 ## Execution
 

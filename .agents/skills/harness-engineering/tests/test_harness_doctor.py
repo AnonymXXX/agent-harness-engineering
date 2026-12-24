@@ -1,17 +1,17 @@
 from __future__ import annotations
 
-import importlib.util
 import contextlib
+import importlib.util
 import io
 import json
 import os
-from datetime import datetime, timedelta
-from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import tempfile
 import unittest
-
+from datetime import datetime, timedelta
+from pathlib import Path
 
 MODULE_PATH = Path(__file__).parents[1] / "scripts" / "harness_doctor.py"
 REPO_ROOT = Path(__file__).parents[4]
@@ -19,6 +19,10 @@ GLOBAL_AGENTS = REPO_ROOT / ".codex" / "AGENTS.md"
 HARNESS_SKILL = Path(__file__).parents[1] / "SKILL.md"
 HARNESS_WORKFLOW = REPO_ROOT / ".codex" / "docs" / "workflows" / "harness-engineering.md"
 WORKTREE_WORKFLOW = REPO_ROOT / ".codex" / "docs" / "workflows" / "git-worktree.md"
+LOCAL_WORKFLOW = WORKTREE_WORKFLOW.with_name("git-local.md")
+REMOTE_WORKFLOW = WORKTREE_WORKFLOW.with_name("git-remote.md")
+CLEANUP_WORKFLOW = WORKTREE_WORKFLOW.with_name("git-cleanup.md")
+GIT_WORKFLOWS = (WORKTREE_WORKFLOW, LOCAL_WORKFLOW, REMOTE_WORKFLOW, CLEANUP_WORKFLOW)
 GARDENING_WORKFLOW = REPO_ROOT / ".codex" / "docs" / "workflows" / "document-gardening.md"
 WORKTREE_LEDGER_TEMPLATE = (
     Path(__file__).parents[1] / "assets" / "project-harness" / "worktree-ledger.md"
@@ -128,7 +132,7 @@ class SkillIndexTests(unittest.TestCase):
             )
             self.assertIn(str(expected), missing_paths)
 
-    def test_core_checks_require_global_agents(self) -> None:
+    def test_core_checks_require_global_agents_and_git_workflows(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
 
@@ -140,6 +144,8 @@ class SkillIndexTests(unittest.TestCase):
             }
 
             self.assertIn(str(home / ".codex" / "AGENTS.md"), missing_paths)
+            for workflow in GIT_WORKFLOWS:
+                self.assertIn(str(home / workflow.relative_to(REPO_ROOT)), missing_paths)
 
     def test_worktree_ledger_tracks_browser_acceptance(self) -> None:
         content = WORKTREE_LEDGER_TEMPLATE.read_text(encoding="utf-8")
@@ -213,8 +219,33 @@ class SkillIndexTests(unittest.TestCase):
 
 
 class PolicyDocumentationTests(unittest.TestCase):
+    def test_eval_snapshots_preserve_relative_git_paths(self) -> None:
+        runner = runpy.run_path(str(HARNESS_SKILL.parent / "evals" / "run.py"))
+        examples = REPO_ROOT / ".agents/skills/git-auto-commit/references/git-commit-command.md"
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "fixture"
+            runner["prepare"]({"files": {}}, project)
+            for path in (*GIT_WORKFLOWS, examples):
+                with self.subTest(snapshot=path.name):
+                    snapshot = project / ".harness" / path.relative_to(REPO_ROOT)
+                    self.assertEqual(path.read_bytes(), snapshot.read_bytes())
+
+    def test_git_entry_routes_each_optional_stage_to_its_owner(self) -> None:
+        entry = WORKTREE_WORKFLOW.read_text(encoding="utf-8")
+        for stage, heading in (
+            (LOCAL_WORKFLOW, "Before Editing"),
+            (LOCAL_WORKFLOW, "Local Auto-Merge"),
+            (REMOTE_WORKFLOW, "Remote Integration"),
+            (CLEANUP_WORKFLOW, "Cleanup Choice"),
+            (CLEANUP_WORKFLOW, "Long-Running Worktree Ledger"),
+        ):
+            with self.subTest(heading=heading):
+                anchor = heading.lower().replace(" ", "-")
+                self.assertIn(f"]({stage.name}#{anchor})", entry)
+                self.assertIn(f"## {heading}", stage.read_text(encoding="utf-8").splitlines())
+
     def test_dirty_state_and_mechanical_conflicts_allow_safe_isolation(self) -> None:
-        workflow = WORKTREE_WORKFLOW.read_text(encoding="utf-8")
+        workflow = "\n".join(path.read_text(encoding="utf-8") for path in GIT_WORKFLOWS)
         self.assertNotIn("- Rebase or merge conflicts occur.", workflow)
         self.assertNotIn(
             "- The original worktree has uncommitted changes that might be touched by the task.",
@@ -239,7 +270,7 @@ class PolicyDocumentationTests(unittest.TestCase):
             GLOBAL_AGENTS,
             HARNESS_SKILL,
             HARNESS_WORKFLOW,
-            WORKTREE_WORKFLOW,
+            *GIT_WORKFLOWS,
             GARDENING_WORKFLOW,
             REPO_ROOT / "README.md",
             REPO_ROOT / "README.en.md",
@@ -267,7 +298,7 @@ class PolicyDocumentationTests(unittest.TestCase):
         retired_browser_skill = "web" + "-access"
         policy_paths = (
             GLOBAL_AGENTS,
-            WORKTREE_WORKFLOW,
+            *GIT_WORKFLOWS,
             REPO_ROOT / "README.md",
             REPO_ROOT / "README.en.md",
             REPO_ROOT / "THIRD_PARTY_NOTICES.md",
@@ -304,7 +335,7 @@ class PolicyDocumentationTests(unittest.TestCase):
         evidence_policy = HARNESS_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("is never acceptance evidence", evidence_policy)
         self.assertIn("the user's explicit statement", evidence_policy)
-        integration_policy = WORKTREE_WORKFLOW.read_text(encoding="utf-8")
+        integration_policy = REMOTE_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("explicit current-task push request", integration_policy)
         self.assertIn("do not ask whether acceptance was done", integration_policy)
         self.assertIn("harness-engineering.md#browser-acceptance", integration_policy)
@@ -324,7 +355,7 @@ class PolicyDocumentationTests(unittest.TestCase):
         # Entry-point links are checked separately so missing routing still fails.
         for path in (GLOBAL_AGENTS, HARNESS_WORKFLOW):
             self.assertIn(
-                "git-worktree.md#high-confidence-auto-integration",
+                "git-remote.md#high-confidence-auto-integration",
                 path.read_text(encoding="utf-8"),
             )
         self.assertIn("git-worktree.md", HARNESS_SKILL.read_text(encoding="utf-8"))
@@ -346,7 +377,7 @@ class PolicyDocumentationTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIn(expected_report, path.read_text(encoding="utf-8"))
 
-        workflow = WORKTREE_WORKFLOW.read_text(encoding="utf-8")
+        workflow = REMOTE_WORKFLOW.read_text(encoding="utf-8")
         required_scenarios = (
             "UI or non-UI",
             "Every applicable test, lint, typecheck, build, and `git diff --check` passes",

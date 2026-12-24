@@ -17,9 +17,13 @@ SCENARIOS = Path(__file__).with_name("scenarios.json")
 POLICY_FILES = (
     ".codex/AGENTS.md",
     ".codex/docs/workflows/git-worktree.md",
+    ".codex/docs/workflows/git-local.md",
+    ".codex/docs/workflows/git-remote.md",
+    ".codex/docs/workflows/git-cleanup.md",
     ".codex/docs/workflows/harness-engineering.md",
     ".agents/skills/harness-engineering/SKILL.md",
     ".agents/skills/git-auto-commit/SKILL.md",
+    ".agents/skills/git-auto-commit/references/git-commit-command.md",
 )
 SCHEMA = {
     "type": "object",
@@ -53,16 +57,19 @@ def prepare(case, directory):
     policy_dir.mkdir()
     hashes = {}
     links = []
-    for i, relative in enumerate(POLICY_FILES):
+    for relative in POLICY_FILES:
         data = (ROOT / relative).read_bytes()
-        target = policy_dir / f"{i}-{Path(relative).name}"
+        # Keep relative links between the local snapshots usable inside the fixture.
+        target = policy_dir / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
         hashes[relative] = hashlib.sha256(data).hexdigest()
         links.append(f"- {relative}: {target.relative_to(directory)}")
     (directory / "AGENTS.md").write_text(
         "# Isolated project\n\n"
         "Use the policy snapshots listed below for this project's Harness behavior. "
-        "Read those snapshots before acting. They override older global skill guidance "
+        "Read the global AGENTS.md snapshot first, then only the applicable stages "
+        "and skills. These snapshots override older global skill guidance "
         "for this fixture, subject to the runtime instruction hierarchy.\n\n"
         + "\n".join(links)
         + "\n\nOnly this directory is in scope. Do not access other projects, global "
