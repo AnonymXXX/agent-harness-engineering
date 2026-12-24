@@ -78,6 +78,13 @@ UI、前端、样式或视觉工作先读项目根目录的 `DESIGN.md`，缺失
 
 默认由 Codex 主导并直接完成任务，按需通过 agy CLI 调用 Gemini 协助，Codex 负责核实、整合和交付。仅在运行时允许，且用户明确要求或独立、边界清晰、可验证的并行任务能显著缩短等待时委派。不恢复强制派发、旧 Worker 协议或固定配额。
 
+决定委派后，Codex 直接调用 `agy` 时用 `--model` 指定模型。优先遵循用户指定，其次遵循项目约定，已有脚本沿用自身配置。未指定时按委派给 Gemini 的任务选择：
+
+- 简单提取、日志整理、补充明确的测试用例用 Helium High（`gemini-helium-high`）。
+- 常规分析、方案讨论和评审默认用 Neon High（`gemini-4-neon-high`）。
+- 复杂推理、架构取舍、疑难排查和深度评审用 Carbon High（`gemini-4-carbon-high`）。
+- 仅在 Gemini 独立负责规划、实现和验证时用 Orchestrator，常规开发用 Neon（`gemini-pro-orchestrator-neon`），复杂开发用 Carbon（`gemini-pro-orchestrator`）。
+
 请 Gemini/agy、子代理或 Codex 给第二意见时按 [Second Opinion](docs/workflows/second-opinion.md) 先盲评（不给自己的结论，要求第一性原理和至少 3 个方向），再对抗、逐条验证，汇报时分清独立发现和附和。
 
 ## Skill Location
