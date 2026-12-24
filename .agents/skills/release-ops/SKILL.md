@@ -7,6 +7,12 @@ description: Handle release promotion requests that inspect commits on `uat`, fi
 
 Use this skill for git release promotion tasks that follow a repeatable backport workflow.
 
+## Company release scope
+
+For company projects, default to frontend changes only, both when inspecting candidates and when publishing. A release sheet or a colleague's request may also list backend services. Keep those out of the release batch. Check relevant backend dependencies read-only and report their verified status or mark them unconfirmed for the backend owner. Never infer backend release authority from a dependency or a shared release sheet.
+
+For mixed repositories, check the actual changes before selecting commits. If a commit also ships backend changes, flag it separately and exclude it from a frontend-only release. Only an explicit user request covering the backend can expand scope. The [execution rules](#execution-rules) still apply to every release.
+
 ## Defaults
 
 - Default source branch: `uat`
