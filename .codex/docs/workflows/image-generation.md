@@ -7,7 +7,7 @@
 
 先检查脚本和清单内每个任务的 `provider`。单项设置会覆盖命令行参数。混用多个提供方时只运行 Codex 部分，不直接运行会同时调用 Gemini 的脚本。保留提示词、参考图、输出路径和并发设置。
 
-继续用 `baoyu-image-gen --provider codex-cli`。仅为这类命令前置 `PATH="$HOME/.local/share/agent-shims/codex-imagegen:$PATH"`，固定外层 `codex exec` 为 `gpt-6.1-sol`、reasoning `high`、不开 fast，不随版本切换。该提供方的 `--model` 只是标签，不能指定底层图像模型。
+继续用 `baoyu-image-gen --provider codex-cli`。仅为这类命令前置 `PATH="$HOME/.local/share/agent-shims/codex-imagegen:$PATH"`。外层 `codex exec` 跟随 Codex 当前默认模型，保留 reasoning `high` 和标准速度。该提供方的 `--model` 只是标签，不能指定底层图像模型。
 
 ## 游戏和界面素材
 

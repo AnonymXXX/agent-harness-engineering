@@ -146,7 +146,7 @@ uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py doctor
   `/hooks` 新加的 hook 会写进链接到仓库的 `hooks.json`，本机专用的 hook 改放工作区 `.agents/hooks.json`。
 - `~/.claude/settings.json` 含本机设置，不做链接；把 `.claude/settings.hooks.json` 中的 hook 合并进去即可。
 - 日常生图和改图默认用 Codex 内置工具。已有 [批量出图流程](.codex/docs/workflows/image-generation.md) 使用第三方技能 `baoyu-image-gen`。
-  需要批量流程的模型垫片时执行 `mkdir -p ~/.local/share/agent-shims && ln -s $H/.local/share/agent-shims/codex-imagegen ~/.local/share/agent-shims/`。
+  批量生图跟随 Codex 当前默认模型。需要批量流程的启动脚本时执行 `mkdir -p ~/.local/share/agent-shims && ln -s $H/.local/share/agent-shims/codex-imagegen ~/.local/share/agent-shims/`。
 - `core.hooksPath` 启用推送前检查 `scripts/check_private_markers.py`：它扫描每个待推送提交，
   命中私有黑名单（默认 `~/.config/agent-harness/public-denylist.txt`，可用 `HARNESS_PRIVATE_DENYLIST`
   指定）即拒绝推送；黑名单缺失时同样拒绝。
@@ -173,7 +173,7 @@ Git 历史恢复这两个文件后按当时的 README 使用。
 - `.claude/`：Claude Code 平台适配规则与 hook 片段。
 - `.pi/`：Pi 平台适配说明与提交信息检查扩展。
 - `.gemini/`：Antigravity CLI 平台适配规则与提交信息检查 hook。
-- `.local/share/agent-shims/`：生图用的模型垫片。
+- `.local/share/agent-shims/` 是批量生图的启动脚本目录。
 - `scripts/`、`.githooks/`：公开仓库的推送前私有信息检查。
 - `.agents/skills/`：Harness Skill 系列及其可执行检查。
 

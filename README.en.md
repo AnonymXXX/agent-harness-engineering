@@ -159,7 +159,7 @@ rules and skills.
 - `~/.claude/settings.json` holds machine settings and is not linked; merge the hooks from
   `.claude/settings.hooks.json` into it.
 - Codex uses its built-in tool for everyday image generation and editing. Existing [batch jobs](.codex/docs/workflows/image-generation.md) use
-  the third-party `baoyu-image-gen` skill. If needed, link the batch model shim with
+  the third-party `baoyu-image-gen` skill and follow the current Codex default model. If needed, link the batch wrapper with
   `mkdir -p ~/.local/share/agent-shims && ln -s $H/.local/share/agent-shims/codex-imagegen ~/.local/share/agent-shims/`.
 - `core.hooksPath` enables the pre-push check `scripts/check_private_markers.py`. It scans every
   commit being pushed and rejects the push on any match against the private denylist (default
@@ -189,7 +189,7 @@ mandatory steps:
 - `.claude/`: the Claude Code platform adapter and hook fragment.
 - `.pi/`: the Pi platform adapter and commit-message check extension.
 - `.gemini/`: the Antigravity CLI platform adapter rule and commit-message check hook.
-- `.local/share/agent-shims/`: the image-generation model shim.
+- `.local/share/agent-shims/` contains the batch image generation wrapper.
 - `scripts/`, `.githooks/`: the public repository's pre-push private-marker check.
 - `.agents/skills/`: the Harness skill family and its executable checks.
 
