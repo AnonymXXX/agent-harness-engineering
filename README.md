@@ -45,7 +45,7 @@ Agent 应重点比较以下方面：
 | Skill 路由 | 根据代码设计、故障诊断、领域建模、TDD 等任务自动选择专业工作流。 |
 | 验证 | 根据修改范围运行最小但可信的测试、lint、构建或 Doctor 检查。 |
 | Git 与平台操作 | 提交、GitHub 操作和发布走可复用流程并保留明确的停止条件；任务分支只留本地，验证通过后可直接推到 `dev`、`test`、`uat` 等非生产分支，清理 worktree 前先问你。 |
-| 并行执行 | 子代理派发当前暂停（2026-08-06），主 Agent 直接完成工作；原 Worker 协议可从 Git 历史恢复。 |
+| Agent 协作 | 默认由 Codex 主导，按需调用 agy CLI 请 Gemini 协助，Codex 核实结果并交付。没有固定派发配额。 |
 | 知识沉淀 | 只有满足 Capture Gate 的长期规则和决策才进入项目文档，减少文档噪声。 |
 | 恢复与升级 | 通过版本化配置和符号链接保持单一事实源；历史一键安装器可从 Git 历史找回。 |
 
@@ -145,8 +145,8 @@ uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py doctor
 - agy 只读 `~/.gemini/` 下的配置，不读 `~/.agents/skills`，所以 Skill 要在 `~/.gemini/config/skills/` 建发现链接；
   `/hooks` 新加的 hook 会写进链接到仓库的 `hooks.json`，本机专用的 hook 改放工作区 `.agents/hooks.json`。
 - `~/.claude/settings.json` 含本机设置，不做链接；把 `.claude/settings.hooks.json` 中的 hook 合并进去即可。
-- 生图规则用到的模型垫片在 `.local/share/agent-shims/codex-imagegen/`，配合第三方 Skill `baoyu-image-gen` 使用；
-  需要时执行 `mkdir -p ~/.local/share/agent-shims && ln -s $H/.local/share/agent-shims/codex-imagegen ~/.local/share/agent-shims/`。
+- 日常生图和改图默认用 Codex 内置工具。已有 [批量出图流程](.codex/docs/workflows/image-generation.md) 使用第三方技能 `baoyu-image-gen`。
+  需要批量流程的模型垫片时执行 `mkdir -p ~/.local/share/agent-shims && ln -s $H/.local/share/agent-shims/codex-imagegen ~/.local/share/agent-shims/`。
 - `core.hooksPath` 启用推送前检查 `scripts/check_private_markers.py`：它扫描每个待推送提交，
   命中私有黑名单（默认 `~/.config/agent-harness/public-denylist.txt`，可用 `HARNESS_PRIVATE_DENYLIST`
   指定）即拒绝推送；黑名单缺失时同样拒绝。

@@ -76,7 +76,7 @@ UI、前端、样式或视觉工作先读项目根目录的 `DESIGN.md`，缺失
 
 ## Subagent Delegation
 
-主 Agent 默认直接完成。只有运行时允许委派，且用户明确要求或独立、边界清晰、可验证的并行任务能显著缩短等待时，才使用子代理。不恢复强制派发、旧 Worker 协议或固定配额。
+默认由 Codex 主导并直接完成任务，按需通过 agy CLI 调用 Gemini 协助，Codex 负责核实、整合和交付。仅在运行时允许，且用户明确要求或独立、边界清晰、可验证的并行任务能显著缩短等待时委派。不恢复强制派发、旧 Worker 协议或固定配额。
 
 请 Gemini/agy、子代理或 Codex 给第二意见时按 [Second Opinion](docs/workflows/second-opinion.md) 先盲评（不给自己的结论，要求第一性原理和至少 3 个方向），再对抗、逐条验证，汇报时分清独立发现和附和。
 
@@ -94,7 +94,7 @@ UI、前端、样式或视觉工作先读项目根目录的 `DESIGN.md`，缺失
 
 ## Image Generation
 
-生图前读 [Image Generation](docs/workflows/image-generation.md)。默认直接用 Codex，不询问提供方。仅用户明确指定时用 Gemini。
+生图前读 [Image Generation](docs/workflows/image-generation.md)。日常生图、改图直接用 Codex 内置 `image_gen`，保留 Codex 批量流程。暂停 Gemini 生图，失败时也不切换到 Gemini。agy 仍可协助分析和评审。
 
 ## Documentation And Harness Health
 

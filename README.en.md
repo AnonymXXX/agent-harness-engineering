@@ -51,7 +51,7 @@ The agent should compare at least these areas:
 | Skill routing | Choose focused workflows for code design, diagnosis, domain modeling, TDD, and related work. |
 | Validation | Run the smallest credible test, lint, build, or Doctor checks for the affected surface. |
 | Git and platform operations | Use reusable workflows for commits, GitHub operations, and releases with explicit stop conditions. Task branches stay local; validated work can be pushed straight to non-production branches such as `dev`, `test`, or `uat`, and the agent asks before cleaning up the worktree. |
-| Parallel execution | Subagent delegation is paused (2026-08-06); the main agent completes work directly, and the previous Worker protocol remains recoverable from Git history. |
+| Agent collaboration | Codex leads by default, calls Gemini through the agy CLI as needed, and verifies the result before delivery. There is no delegation quota. |
 | Knowledge capture | Add only long-lived rules and decisions that pass the Capture Gate, reducing documentation noise. |
 | Recovery and upgrades | Keep a single source of truth through versioned configuration and symlinks; the historical one-command installer remains recoverable from Git history. |
 
@@ -158,8 +158,8 @@ rules and skills.
   hooks in a workspace `.agents/hooks.json` instead.
 - `~/.claude/settings.json` holds machine settings and is not linked; merge the hooks from
   `.claude/settings.hooks.json` into it.
-- The image-generation rule's model shim lives in `.local/share/agent-shims/codex-imagegen/` and works with
-  the third-party `baoyu-image-gen` skill; link it with
+- Codex uses its built-in tool for everyday image generation and editing. Existing [batch jobs](.codex/docs/workflows/image-generation.md) use
+  the third-party `baoyu-image-gen` skill. If needed, link the batch model shim with
   `mkdir -p ~/.local/share/agent-shims && ln -s $H/.local/share/agent-shims/codex-imagegen ~/.local/share/agent-shims/`.
 - `core.hooksPath` enables the pre-push check `scripts/check_private_markers.py`. It scans every
   commit being pushed and rejects the push on any match against the private denylist (default
