@@ -14,7 +14,7 @@ Links below are relative to this repository's `.agents/skills/harness-engineerin
 First separate a request for an answer, review, or diagnosis (read-only, no lane) from a request to change something. For changes, pick by blast radius, not file count:
 
 - **Fast Lane:** a clear, cohesive local change with none of the sensitive surfaces below. Follow the contract in this file.
-- **Standard Lane:** anything broader, or any change touching a sensitive surface: shared contracts or configuration, dependencies, generated artifacts, migrations, releases, deployment, production operations, data, permissions, or security. Read [Harness Engineering](../../../.codex/docs/workflows/harness-engineering.md) for validation and knowledge capture.
+- **Standard Lane** covers broader work, shared contracts or configuration, dependencies, generated artifacts, migrations, releases, deployment, production operations, data, permissions and security. Start at [Validation](../../../.codex/docs/workflows/harness-engineering.md#validation). Read the other sections only for applicable steps.
 
 Default to the main working directory in either lane. Resolve symlink targets before choosing the owning repository. The [Git workflow](../../../.codex/docs/workflows/git-worktree.md) covers isolation and completion. Follow only the links for the current stage. A single local commit on the intended branch needs no setup, merge or cleanup guide. Check remote eligibility separately.
 
@@ -24,7 +24,7 @@ Inspect the relevant code, make the scoped edit, and run `git diff --check` plus
 
 ## Execution
 
-Carry authorized work through implementation, validation, commit, and eligible integration; a proposal is not completion. A failed check calls for in-scope diagnosis and repair. Use [Stop And Ask](../../../.codex/docs/workflows/git-worktree.md#stop-and-ask) only for an unresolved boundary, and keep doing independent authorized work meanwhile.
+Match the check to the result the user expects. For a bug, exercise the failing case when feasible. For delivery, verify the requested destination and state. Fix in-scope gaps and finish authorized commits and eligible integration. [Stop And Ask](../../../.codex/docs/workflows/git-worktree.md#stop-and-ask) only at an unresolved boundary. Continue independent work.
 
 Production tag releases finish at [Production Release Completion](../../../.codex/docs/workflows/harness-engineering.md#production-release-completion).
 
@@ -40,4 +40,4 @@ Use another skill only for a material task need:
 
 ## Reporting
 
-Lead with the outcome, then evidence and remaining limitations. For UI changes add the one-line acceptance/integration status from [Browser Acceptance](../../../.codex/docs/workflows/harness-engineering.md#browser-acceptance). Harness health commands live in [Harness Health](../../../.codex/docs/workflows/harness-engineering.md#harness-health).
+Use the global reply rules. For UI include [Browser Acceptance](../../../.codex/docs/workflows/harness-engineering.md#browser-acceptance). For Harness changes run [Harness Health](../../../.codex/docs/workflows/harness-engineering.md#harness-health).

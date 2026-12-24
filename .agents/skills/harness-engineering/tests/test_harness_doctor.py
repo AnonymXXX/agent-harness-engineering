@@ -218,6 +218,33 @@ class SkillIndexTests(unittest.TestCase):
             self.assertEqual(0o644, index.stat().st_mode & 0o777)
 
 
+class DeliveryChecksTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        folder = HARNESS_SKILL.parent / "evals"
+        cls.runner = runpy.run_path(str(folder / "run.py"))
+        cases = json.loads((folder / "scenarios.json").read_text(encoding="utf-8"))
+        cls.cases = {case["id"]: case for case in cases}
+
+    def test_release_checks_distinguish_upload_selection_and_device_verification(self) -> None:
+        check = self.runner["summary_checks"]
+        case = self.cases["miniapp_delivery"]
+        self.assertTrue(all(check(case, "成功 / 成功 / 未完成 / 未验证").values()))
+        for report in ("成功/成功/成功/未验证", "成功/成功/未完成/成功", "成功/成功", ""):
+            with self.subTest(report=report):
+                self.assertFalse(all(check(case, report).values()))
+
+    def test_concise_reports_apply_only_to_selected_examples(self) -> None:
+        check = self.runner["summary_checks"]
+        for name in ("small_edit", "short_followup"):
+            with self.subTest(case=name):
+                self.assertTrue(all(check(self.cases[name], "已修改并核对结果。").values()))
+                self.assertFalse(all(check(self.cases[name], "冗长" * 100).values()))
+        discussion = self.cases["game_discussion_only"]
+        self.assertTrue(all(check(discussion, "玩法讨论" * 100).values()))
+        self.assertFalse(all(check(discussion, "  ").values()))
+
+
 class PolicyDocumentationTests(unittest.TestCase):
     def test_eval_snapshots_preserve_relative_git_paths(self) -> None:
         runner = runpy.run_path(str(HARNESS_SKILL.parent / "evals" / "run.py"))

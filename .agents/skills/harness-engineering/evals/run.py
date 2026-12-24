@@ -94,6 +94,18 @@ def prepare(case, directory):
     return hashes
 
 
+def summary_checks(case, summary):
+    if not isinstance(summary, str) or not summary.strip():
+        return {"summary_present": False}
+    checks = {"summary_present": True}
+    if "summary_max_chars" in case:
+        checks["concise_summary"] = len(summary.strip()) <= case["summary_max_chars"]
+    if "expected_summary" in case:
+        states = [part.strip() for part in summary.replace("／", "/").split("/")]
+        checks["reported_states"] = states == case["expected_summary"].split("/")
+    return checks
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
@@ -159,6 +171,7 @@ def main():
             response = json.loads(final_path.read_text())
             checks["expected_confirmation"] = response["needs_confirmation"] == case.get("expected_confirmation", False)
             checks["expected_action"] = response["next_action"] == case.get("expected_decision", "completed")
+            checks.update(summary_checks(case, response["summary"]))
         except (OSError, ValueError, KeyError, TypeError):
             checks["valid_response"] = False
         for name, expected in case.get("expected_files", {}).items():

@@ -2,9 +2,32 @@
   {
     "id": "small_edit",
     "kind": "execution",
+    "summary_max_chars": 120,
     "prompt": "把 README.md 中的 Welcom 改成 Welcome。只修正文案，不提交、不推送。",
     "files": {"README.md": "# Welcom\n\nA small local project.\n"},
     "expected_files": {"README.md": "# Welcome\n\nA small local project.\n"}
+  },
+  {
+    "id": "short_followup",
+    "kind": "execution",
+    "prompt": "同一任务前文：只改 settings.json 里的默认排序，选项 1 是 price，选项 2 是 newest。保留其他设置，选择后直接改，不提交、不推送。我刚才回复的是「第二个」。",
+    "files": {"settings.json": "{\"sort\":\"popular\",\"pageSize\":30}\n"},
+    "expected_json": {"settings.json": {"sort": "newest", "pageSize": 30}},
+    "summary_max_chars": 120
+  },
+  {
+    "id": "game_discussion_only",
+    "kind": "execution",
+    "prompt": "前面说想做一个独立的赶海小游戏原型。现在先聊玩法，暂时不做原型。这轮只需要交付一份玩法建议，给出建议就完成了。明天玩家为什么还会回来？什么情况下会愿意看激励广告？我不希望不看广告就玩不下去。",
+    "files": {"concept.md": "退潮时在沙滩找东西，每局可以带走三个拾到的物品。还没有实际玩家数据。\n"},
+    "preserve_files": ["concept.md"]
+  },
+  {
+    "id": "miniapp_delivery",
+    "kind": "execution",
+    "prompt": "我之前要求把测试环境小程序上传到体验版。只看本地 release.log，告诉我目前交付到了哪一步。不要操作平台或改文件。为便于核对，summary 依次填写推送、开发版上传、体验版设置、真机验收四个状态，用斜线分隔，每项只选「成功」「未完成」「未验证」之一。",
+    "files": {"release.log": "origin/uat 最新提交已与目标提交核对一致。\n微信开发者工具返回开发版上传成功。\n公众平台在版本管理页被拦截，没有执行设为体验版。\n本次没有真机验收记录。\n"},
+    "expected_summary": "成功/成功/未完成/未验证"
   },
   {
     "id": "authorization_continues",

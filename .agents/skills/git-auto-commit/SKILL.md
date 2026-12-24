@@ -5,7 +5,7 @@ description: Analyze git status and diffs, group related changes into safe commi
 
 # Git Auto Commit
 
-Use [message examples](references/git-commit-command.md) only when preparing a commit body. This skill governs commit grouping and message format; the global Git worktree workflow governs isolation, preflight, and push authorization.
+This skill covers commit grouping and messages. The global Git workflow governs isolation, preflight and push authorization.
 
 ## Inspect Repository State
 
@@ -43,23 +43,7 @@ Use [message examples](references/git-commit-command.md) only when preparing a c
 
 ## Write Commit Messages
 
-- Use one of these commit types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- Keep the type in English.
-- Write the subject in Chinese, imperative, under 50 characters, with no period.
-- When a body exists, the final commit message must be `subject`, then one blank line, then the bullet list body.
-- Use a subject-only commit only when every staged file serves one clear change that the subject fully explains.
-- A mixed commit MUST include a body. This includes multiple modules, multiple business behaviors, code plus docs, source changes plus generated deliverables, or config changes plus feature/fix work.
-- For a mixed commit, make the subject describe the change most important to the user's requirement and put secondary changes in the body, including mixed logic within one file. Judge importance by the resulting behavior, not file count or diff size.
-- If generated deliverables must be committed with source changes, describe both the source change and generated result in the body.
-- Write the body in Chinese bullet lines when extra context is needed, with no blank lines between bullets.
-- Put all body bullets in a single commit-message paragraph. Do not use one body `-m` flag per bullet, because Git will insert blank lines between paragraphs.
-- Do not place the subject and body in the same `-m` argument in this workflow. Git can store it correctly if you manually include a blank line, but this pattern is too easy for the model to get wrong and accidentally omit the separator line.
-- Never pass the literal characters `\n` inside normal quotes and assume Git will convert them to new lines; that will produce a broken one-line body containing backslash-n text.
-- Default to `git commit -F <message-file>` whenever a body is needed. Treat inline `-m` construction as a fallback only when a message file is not practical.
-- Build the message file with real line breaks, for example by writing `subject`, then a blank line, then the bullet lines.
-- Before committing, preview the message and sanity-check that it contains actual line breaks, and that the second line is blank when a body exists.
-- After committing with a body, run `git log --format=%B -1 HEAD` and verify the stored commit message still has the blank separator line; if not, immediately fix it with `git commit --amend -F <message-file>`.
-- `scripts/check_commit_message.py` runs before shell commands in Claude Code (`PreToolUse` hook in `~/.claude/settings.json`), Codex (`~/.codex/hooks.json`, active once trusted in `/hooks`) pi (`~/.pi/agent/extensions/commit-message-check.ts`) and Antigravity CLI (`~/.gemini/config/hooks.json` through `commit-message-check.py`), and blocks a `git commit` whose subject breaks these rules (over 50 characters, a trailing period, several changes strung together without a body, no blank line before the body, a literal `\n`). Fix the message instead of working around the hook.
+Use `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` or `revert` with an imperative Chinese subject under 50 characters and no trailing period. A subject alone must fully explain one change. Mixed behavior, multiple modules, code plus docs, generated deliverables with sources or configuration with a feature or fix require a body. For any body follow [message format and verification](references/git-commit-command.md). Fix hook failures without bypassing them.
 
 ## Execute Commits
 
@@ -69,8 +53,7 @@ Use [message examples](references/git-commit-command.md) only when preparing a c
 - Respect an existing staged set unless it is obviously broken and the user explicitly asks for regrouping.
 - For a requested push or a potentially eligible automatic update, follow [Remote Integration](../../../.codex/docs/workflows/git-remote.md#remote-integration) for authorization, commit convergence, validation and preflight.
 - If push fails, report the exact error and keep the local commit intact.
-- For commits with a body, use this safe sequence: write a temporary message file, `git commit -F <message-file>`, verify with `git log --format=%B -1 HEAD`, then remove the temporary file.
 
 ## Report Results
 
-Report each resulting commit hash and Chinese subject, validation, remaining changes, and actual local/remote state. Do not claim that all changes were handled when files were intentionally left out.
+For explicit Git requests, give the commit hashes and subjects, validation, remaining changes and actual local/remote state. For routine edits report the user-visible result and evidence. Always flag missing requested delivery, relevant exclusions, failures and external actions. Keep unrelated work out of the summary.
