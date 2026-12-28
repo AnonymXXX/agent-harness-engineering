@@ -9,9 +9,9 @@ description: >-
   build. Prefer WeChat DevTools CLI when installed and logged in; fall back to
   miniprogram-ci only when DevTools CLI is unavailable or the user explicitly
   requests key-based CI upload. Synchronize build-upload versions; keep Git
-  publication separately authorized. Complete experience-version selection through
-  the public platform only when requested; dev upload and preview do not change
-  versions or tags.
+  publication separately authorized. For 上传体验版, stop after a successful upload.
+  Only check or change the public platform or provide a QR code when explicitly
+  asked for that action. Dev upload and preview do not change versions or tags.
 ---
 
 # WeChat Mini Program CI Upload
@@ -68,8 +68,8 @@ description: >-
 ## Boundaries
 
 - Both tools upload a WeChat Mini Program **development version** (开发版).
-- CLI upload success alone does not establish experience-version selection (体验版).
-- If the user says `上传体验版`, complete development-version upload and then [Experience-Version Selection](#experience-version-selection). A development-version upload or preview-only request ends after that requested result; do not add public-platform operations or login steps.
+- Treat `上传体验版`, `上传到微信体验版`, and equivalent upload requests as upload only. Once the expected AppID and version have a successful upload receipt, report success and finish. Do not open a browser, check or switch the experience version, or generate, download, or send a QR code. Do not ask whether to do these extras.
+- An upload receipt confirms code delivery. Claim that the experience version was selected or verified only with separate evidence. Follow [Explicit follow-up requests](#explicit-follow-up-requests) only for actions the user names.
 - The upload private key is only needed for `miniprogram-ci`. Do not guess, generate, search broad filesystem locations for, commit, or print private key contents.
 - Build upload synchronizes version files and follows the global rules for local commits. Upload authorization does not grant Git tag, branch push, production, or MR/PR permissions. Resolve any separately authorized Git publication before uploading; missing optional Git publication authority does not block upload. Dev upload and preview QR generation do not edit versions, commit, tag, or push as part of this skill.
 
@@ -142,17 +142,16 @@ description: >-
     - For DevTools path: leave `.tmp/upload-mp-weixin/` in place unless the user asks to clean it.
     - For `miniprogram-ci`: remove empty `.tmp/miniprogram-ci-work/[0-9a-f]{32}` directories automatically; leave non-empty ones and report the path.
 11. After build upload succeeds, follow [Build Upload Git Finalization](#build-upload-git-finalization). Keep upload success separate from any blocked or failed Git operation. Skip this step for dev upload and all preview requests.
-12. If the user requested an experience version, complete [Experience-Version Selection](#experience-version-selection) after a successful upload, independently of optional Git publication. Otherwise finish at the requested development-version upload or preview.
-13. Report command outcome, output mode (`dev` or `build`), output directory, tool, AppID, version, robot when applicable, description, and Git status for build uploads. Distinguish development-version upload, experience-version selection, and preview QR. For dev upload, report that this skill skipped version sync and tag/push. If experience selection is blocked, report `开发版上传成功；体验版选择尚未完成` with the concrete blocker; do not describe the whole experience-version request as complete.
+12. For an upload alone, including `上传体验版`, report the uploaded version and result briefly. Stop here. Report failures and blockers accurately. Keep the mode, output path, tool, AppID, robot, description and Git status available for troubleshooting.
+13. If the user explicitly requested an additional action, perform only that action and report its outcome separately from the upload.
 
-## Experience-Version Selection
+## Explicit follow-up requests
 
-Use this section only when the user explicitly requests an experience version for the uploaded project. That request covers selecting the uploaded development version as the experience version, not submitting it for review, publishing production, or changing members or tester permissions.
+- `核对体验版` or `确认体验版是否生效` allows a read-only check. Verify the account AppID and match the release by version, description and time. Leave the selection unchanged.
+- `设为体验版` or `切换体验版` allows selecting the specified release. Match the account and release first, then verify the resulting selection. Stop if the target is ambiguous.
+- `给我体验版二维码` allows retrieving the experience QR for the requested release. Check the target before sharing the code. A preview QR is a separate request handled by the preview command. Neither QR request authorizes switching releases.
 
-1. After successful upload with the expected AppID, use the platform browser per the global Browser And Web Access rules (Codex Chrome plugin / Claude in Chrome, in an agent-owned tab) to inspect the WeChat public platform. Follow current visible navigation rather than assuming fixed selectors.
-2. Verify the account/project AppID and identify the uploaded development version using its version, description, upload time, and other available evidence. Do not select a different or ambiguous record. Reuse a signed-in session; if login, QR verification, CAPTCHA, or a browser-owned approval requires the user, hand off under the global human-verification rules and resume only after the user confirms.
-3. Select that record as the experience version within the authorized scope. Read the resulting platform state to verify the selected version. Keep any experience QR or result page available only when needed by the user, following the current browser completion policy.
-4. If access, account scope, or available platform controls prevent selection, report the completed upload and remaining selection step. Continue independent authorized work; do not bypass access controls or substitute a production-release action.
+For explicit public-platform actions, follow the global browser and human-verification rules. If blocked, report the specific unfinished action. Review submission, production release and permission changes require separate authorization.
 
 ## DevTools AppID Binding Guardrail
 
@@ -434,7 +433,7 @@ dev:   release v<版本号> 验证小程序当前构建效果（UAT）
 - Do not upload, commit, tag, or push after `41002 appid missing`, `测试号不支持上传`, a tourist/test project, or an AppID mismatch.
 - Do not overwrite a generated output `project.config.json` with a config from another directory level.
 - Do not edit WeChat DevTools internal cache or local-storage files to force an AppID binding.
-- Public-platform access is limited to explicitly requested experience-version selection. Preserve login/CAPTCHA handoff and separate production, review-submission, and permission-change authorization.
+- Upload alone never authorizes public-platform access or QR delivery. See [Explicit follow-up requests](#explicit-follow-up-requests).
 - Do not run `miniprogram-ci` from the repository root when avoidable, because it may create 32-character hash temporary directories in the current working directory.
 - Do not fall back to `miniprogram-ci` silently; always state the DevTools failure or user request reason first.
 - Do not tag before build upload succeeds or without explicit tag authorization.

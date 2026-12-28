@@ -1,6 +1,6 @@
 interface:
   display_name: "WeChat Mini Program CI Upload"
   short_description: "Open, name, preview, or upload WeChat Mini Programs safely."
-  default_prompt: "Use $wechat-miniprogram-ci-upload to open or name the correct mp-weixin project, build and upload or preview the latest output, complete experience-version selection when requested, and keep Git publication separately authorized."
+  default_prompt: "Use $wechat-miniprogram-ci-upload to open, name, preview, or upload the requested WeChat build. For 上传体验版, finish at upload success. Only check or switch versions or provide QR codes when explicitly asked. Keep Git publication separately authorized."
 policy:
   allow_implicit_invocation: true
