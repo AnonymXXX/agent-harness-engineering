@@ -4,10 +4,6 @@ Use harness engineering as the default way to work across projects: choose propo
 
 Ownership: the global `AGENTS.md` owns intent, communication, and authorization; the [skill](../../../.agents/skills/harness-engineering/SKILL.md) owns lane choice and the Fast Lane contract; this document owns validation, acceptance reporting, knowledge capture, and Harness health; [Git Worktree Workflow](git-worktree.md) owns isolation, commits, integration, and cleanup. Link to the owner instead of repeating it.
 
-## Lanes
-
-There are two lanes, defined in the skill: **Fast** (clear, cohesive local change, no sensitive surface) and **Standard** (broader work, or any shared contract/configuration, dependency, generated artifact, migration, release, deployment, production operation, data, permission, or security change). A one-file security change is Standard; a cohesive three-file local fix can be Fast. Escalate when repository evidence contradicts the first classification, not because a heavier check exists. Neither lane by itself requires a worktree, a plan, or extra skills, and a worktree isolates local files, not external data or production effects.
-
 ## Validation
 
 Choose the smallest set of checks that can credibly detect a regression in the changed surface: lint the changed files, run the tests that cover them, build only the affected application. Do not run whole-repository lint, every suite, or a multi-module build unless the table below calls for it or the user asks. Add tests for meaningful behavior, not to mirror a reversible low-impact edit. Once required checks pass, repeat them only for new changes, failures, or unresolved concerns. A failed check calls for diagnosis and in-scope repair.
@@ -89,6 +85,13 @@ After changing Harness skills, workflow documents, templates, or worktree policy
 uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py doctor
 ```
 
-After adding, removing, renaming, installing, copying, or migrating a user-managed skill, also run `harness_doctor.py index --write` then `index --check`. Only `index --write` changes anything (`~/.agents/skills-index.md`). `doctor --full` (optionally `--section skills|worktrees`) is for periodic maintenance or diagnosis; `doctor --full --section docs --repo-root <repo>` only when [Document Gardening](document-gardening.md) deep mode calls for it. Warnings fail only under `--strict`; Doctor findings never authorize unrelated repairs.
+After adding, removing, renaming, installing, copying or migrating a user skill, or changing indexed metadata, refresh and verify the index:
+
+```bash
+uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py index --write
+uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py index --check
+```
+
+Only `index --write` updates `~/.agents/skills-index.md`. `doctor --full` (optionally `--section skills|worktrees`) is for periodic maintenance or diagnosis; `doctor --full --section docs --repo-root <repo>` only when [Document Gardening](document-gardening.md) deep mode calls for it. Warnings fail only under `--strict`; Doctor findings never authorize unrelated repairs.
 
 [Periodic Stale Cleanup](git-cleanup.md#periodic-stale-cleanup) runs weekly. Leave it to the scheduled job during normal tasks.

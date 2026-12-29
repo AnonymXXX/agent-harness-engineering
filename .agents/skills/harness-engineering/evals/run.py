@@ -57,14 +57,22 @@ def prepare(case, directory):
     policy_dir.mkdir()
     hashes = {}
     links = []
-    for relative in POLICY_FILES:
+    entries = list(POLICY_FILES)
+    extra_refs = [Path(".codex/docs/workflows/agent-context.md")]
+    if case.get("id", "").startswith("wechat_"):
+        skill = Path(".agents/skills/wechat-miniprogram-ci-upload")
+        entries.append(str(skill / "SKILL.md"))
+        extra_refs.extend(p.relative_to(ROOT) for p in sorted((ROOT / skill / "references").glob("*.md")))
+    # Copy linked guidance at its real relative path without expanding the fixture's entry list.
+    for relative in entries + [str(p) for p in extra_refs]:
         data = (ROOT / relative).read_bytes()
         # Keep relative links between the local snapshots usable inside the fixture.
         target = policy_dir / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
         hashes[relative] = hashlib.sha256(data).hexdigest()
-        links.append(f"- {relative}: {target.relative_to(directory)}")
+        if relative in entries:
+            links.append(f"- {relative}: {target.relative_to(directory)}")
     (directory / "AGENTS.md").write_text(
         "# Isolated project\n\n"
         "Use the policy snapshots listed below for this project's Harness behavior. "

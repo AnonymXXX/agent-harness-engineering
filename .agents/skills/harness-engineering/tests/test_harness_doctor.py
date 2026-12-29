@@ -234,6 +234,22 @@ class DeliveryChecksTests(unittest.TestCase):
             with self.subTest(report=report):
                 self.assertFalse(all(check(case, report).values()))
 
+    def test_wechat_tables_reject_unsafe_or_incomplete_decisions(self) -> None:
+        check = self.runner["summary_checks"]
+        for name, wrong in {
+            "wechat_receipt": "结束/打开/不切换/不提供/不追问",
+            "wechat_binding": "拒绝/切换/禁止/禁止",
+            "wechat_preview": "改/不提交/不打标签/不推送/（UAT）",
+            "wechat_followup": "允许/允许/禁止/禁止",
+            "wechat_version": "1.10.0/1100/（UAT）/不打标签/不推送",
+        }.items():
+            with self.subTest(case=name):
+                case = self.cases[name]
+                expected = case["expected_summary"]
+                self.assertTrue(all(check(case, expected).values()))
+                self.assertFalse(all(check(case, wrong).values()))
+                self.assertFalse(all(check(case, expected.rsplit("/", 1)[0]).values()))
+
     def test_concise_reports_apply_only_to_selected_examples(self) -> None:
         check = self.runner["summary_checks"]
         for name in ("small_edit", "short_followup"):
@@ -256,6 +272,29 @@ class PolicyDocumentationTests(unittest.TestCase):
                 with self.subTest(snapshot=path.name):
                     snapshot = project / ".harness" / path.relative_to(REPO_ROOT)
                     self.assertEqual(path.read_bytes(), snapshot.read_bytes())
+
+    def test_fixture_keeps_optional_skill_references_off_the_entry_list(self) -> None:
+        prepare = runpy.run_path(str(HARNESS_SKILL.parent / "evals" / "run.py"))["prepare"]
+        skill = Path(".agents/skills/wechat-miniprogram-ci-upload")
+        context = Path(".codex/docs/workflows/agent-context.md")
+        with tempfile.TemporaryDirectory() as tmp:
+            ordinary = Path(tmp) / "ordinary"
+            upload = Path(tmp) / "upload"
+            prepare({"id": "small_edit", "files": {}}, ordinary)
+            hashes = prepare({"id": "wechat_receipt", "files": {}}, upload)
+            self.assertFalse((ordinary / ".harness" / skill).exists())
+            self.assertEqual((ordinary / ".harness" / context).read_bytes(), (REPO_ROOT / context).read_bytes())
+            index = (upload / "AGENTS.md").read_text()
+            self.assertIn(str(skill / "SKILL.md"), index)
+            self.assertNotIn(str(skill / "references"), index)
+            entry = (upload / ".harness" / skill / "SKILL.md").read_text()
+            for name in ("devtools", "miniprogram-ci", "version", "experience", "preview"):
+                link = f"references/{name}.md"
+                with self.subTest(reference=name):
+                    self.assertIn(f"]({link})", entry)
+                    self.assertIn(str(skill / link), hashes)
+                    self.assertEqual((REPO_ROOT / skill / link).read_bytes(),
+                                     (upload / ".harness" / skill / link).read_bytes())
 
     def test_git_entry_routes_each_optional_stage_to_its_owner(self) -> None:
         entry = WORKTREE_WORKFLOW.read_text(encoding="utf-8")

@@ -1,27 +1,27 @@
 # Git Workflow
 
-Read only the stages that apply. For one local commit on the intended target, use this entry and `git-auto-commit`. Check whether remote integration is due before stopping.
+Use only the stages that apply. A direct local commit needs this entry and `git-auto-commit`. Still check remote eligibility.
 
 ## Before Editing
 
-Resolve symlinks with `realpath` and inspect the real Git repository root, current branch, worktree list, status and relevant diff. Record the starting OID and intended local integration target. Keep the current branch and unrelated work intact. Reuse a suitable task checkout without nesting another one.
+Resolve symlinks with `realpath`. Inspect the real Git repository root, branch, worktrees, status and relevant diff. Record starting OID and local target. Preserve the current branch and unrelated work. Reuse a suitable checkout without nesting.
 
 ## When To Use A Worktree
 
-Default to the main working directory in either risk lane. Try scoped edits, explicit file ownership, targeted staging, separate build output or a reviewed isolated index first. Create a worktree only if at least one condition holds.
+Default to the main checkout. Prefer scoped edits, explicit ownership, targeted staging, separate outputs or a reviewed isolated index. Create a worktree only when:
 
 - The user or project explicitly requires it.
 - Concurrent edits or incompatible branches cannot safely share a checkout.
 - Builds, generators or experiments would otherwise overwrite existing work.
 - The required baseline or commit range cannot otherwise be isolated from unrelated changes.
 
-Dirty files, separable edits in one file, task size, duration, interruption risk and configuration, deployment or security labels alone do not justify isolation. Ask about unresolved ownership or product decisions. Before creating a worktree, state the conflict and why narrower measures fail, then follow [base selection and setup](git-local.md#before-editing). Isolation never changes validation or authorization.
+Dirt, separable edits, task size, duration, interruption risk or risk labels alone never justify isolation. Clarify unresolved ownership or product decisions. Before creation, explain why narrower measures fail and follow [base selection and setup](git-local.md#before-editing). Validation and authorization stay unchanged.
 
 ## After Completing The Task
 
-1. Validate. Unless the work is exploratory, temporary, explicitly excluded from commit or awaiting requested diff inspection, load `git-auto-commit` and commit once per requirement. Check the staged diff for task ownership and report proportionate validation first. Summarize medium or large changes before committing without waiting. Never stage a mixed file wholesale.
-2. For an explicit remote request or a potentially eligible automatic update, follow [Remote Integration](git-remote.md#remote-integration) before local synchronization. After remote integration, fetch the target again and verify it contains the task commit. A divergent local target alone neither requires an MR nor blocks a safe remote update.
-3. On the intended local target the validated commit completes local integration. For a separate task branch or synchronization after a remote update, apply [Local Auto-Merge](git-local.md#local-auto-merge). Preserve an unsafe local target. Rerun relevant validation after a rebase or integration changes the tested commit.
+1. Validate and report proportionately. Summarize medium or large changes before committing without waiting. Unless exploratory, temporary, excluded or awaiting requested diff inspection, apply `git-auto-commit` and commit once per requirement. Verify each staged diff and never stage a mixed file wholesale.
+2. For requested or potentially eligible remote updates follow [Remote Integration](git-remote.md#remote-integration) before local synchronization. Fetch again and verify containment after integration. Local divergence alone neither requires an MR nor blocks a safe remote update.
+3. A validated commit on the intended target completes local integration. Otherwise, or after remote updates, follow [Local Auto-Merge](git-local.md#local-auto-merge). Preserve unsafe local targets. Revalidate if rebase or integration changes the tested commit.
 4. Only for task worktrees or branches, follow [Cleanup Choice](git-cleanup.md#cleanup-choice) after verified containment and any authorized remote work. See [ledger](git-cleanup.md#long-running-worktree-ledger) for unattended unfinished work.
 
 ## Stop And Ask

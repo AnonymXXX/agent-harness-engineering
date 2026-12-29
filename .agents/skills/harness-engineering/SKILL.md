@@ -1,43 +1,24 @@
 ---
 name: harness-engineering
-description: "Choose risk-appropriate execution, worktree isolation, validation, and durable knowledge capture for software implementation and maintenance. Use for feature work, fixes, refactors, configuration, deployment, or explicit Harness/workflow tasks; keep small isolated edits lightweight."
+description: Choose safeguards for edits, configuration, deployment and Harness changes. Keep small local edits lightweight. Read-only questions need no execution lane.
 ---
 
 # Harness Engineering
 
-Use the lightest workflow that completes the user's intended task. The global `AGENTS.md` owns intent, communication, and authorization; this skill only selects execution safeguards and grants no permissions.
+Global `AGENTS.md` governs intent, reporting and authorization. This skill grants no permissions. Questions, reviews and diagnosis alone stay read-only.
 
-Links below are relative to this repository's `.agents/skills/harness-engineering` directory; at runtime the same documents live under `~/.codex/docs/workflows/`.
+## Choose the lane
 
-## Choose The Lane
+Judge impact, not file count. Reclassify when repository evidence changes. Neither lane by itself requires a worktree, a plan or extra skills.
 
-First separate a request for an answer, review, or diagnosis (read-only, no lane) from a request to change something. For changes, pick by blast radius, not file count:
+- **Fast** — a clear, cohesive local change without a Standard risk. Inspect the relevant code, edit only the requested scope and run `git diff --check` plus the narrowest useful existing lint/test and required project checks. Add tests only for meaningful behavior or regression risk. Repeat successful checks only after changes or failures. Skip plans, durable docs, worktree setup, cleanup scans and full builds unless requested or warranted.
+- **Standard** — broader work, shared contracts or configuration, dependencies, generated artifacts, migrations, releases, deployment, production, data, permissions or security. Start at [Validation](../../../.codex/docs/workflows/harness-engineering.md#validation). Open further sections only as needed.
 
-- **Fast Lane:** a clear, cohesive local change with none of the sensitive surfaces below. Follow the contract in this file.
-- **Standard Lane** covers broader work, shared contracts or configuration, dependencies, generated artifacts, migrations, releases, deployment, production operations, data, permissions and security. Start at [Validation](../../../.codex/docs/workflows/harness-engineering.md#validation). Read the other sections only for applicable steps.
+## Delivery
 
-Default to the main working directory in either lane. Resolve symlink targets before choosing the owning repository. The [Git workflow](../../../.codex/docs/workflows/git-worktree.md) covers isolation and completion. Follow only the links for the current stage. A single local commit on the intended branch needs no setup, merge or cleanup guide. Check remote eligibility separately.
+- Resolve symlinks and use the [Git workflow](../../../.codex/docs/workflows/git-worktree.md) for isolation and completion. Default to the main checkout. Isolation does not limit external effects.
+- Exercise the failure when feasible. Verify the requested deliverable and destination, fix in-scope gaps and finish authorized commits and eligible integration. For isolated work apply [Local Auto-Merge](../../../.codex/docs/workflows/git-local.md#local-auto-merge) unless excluded. Check remote eligibility separately. [Pause only the blocked action](../../../.codex/docs/workflows/git-worktree.md#stop-and-ask).
+- Apply `git-auto-commit` for explicit commits and every commit or amend. Use `domain-modeling` for unresolved language or invariants, `codebase-design` for substantial interface or test-seam decisions, `tdd` for test-first work or behavioral regression protection, `diagnosing-bugs` for unclear root causes.
+- As applicable follow [Browser Acceptance](../../../.codex/docs/workflows/harness-engineering.md#browser-acceptance) for UI, [Production Release Completion](../../../.codex/docs/workflows/harness-engineering.md#production-release-completion) for production tags and [Harness Health](../../../.codex/docs/workflows/harness-engineering.md#harness-health) for Harness changes.
 
-## Fast Lane Contract
-
-Inspect the relevant code, make the scoped edit, and run `git diff --check` plus the narrowest useful existing lint/test and project-required checks. Add tests only for meaningful behavior or regression risk. Once checks pass, repeat them only for new changes or failures. No task worktree, durable documents, plans, full builds, or cleanup scans unless requested or evidence requires escalation. Then commit and apply [Local Auto-Merge](../../../.codex/docs/workflows/git-local.md#local-auto-merge) when the work is isolated, unless the user excludes them.
-
-## Execution
-
-Match the check to the result the user expects. For a bug, exercise the failing case when feasible. For delivery, verify the requested destination and state. Fix in-scope gaps and finish authorized commits and eligible integration. [Stop And Ask](../../../.codex/docs/workflows/git-worktree.md#stop-and-ask) only at an unresolved boundary. Continue independent work.
-
-Production tag releases finish at [Production Release Completion](../../../.codex/docs/workflows/harness-engineering.md#production-release-completion).
-
-## Specialist Routing
-
-Use another skill only for a material task need:
-
-- `git-auto-commit`: before any content commit or amendment, including automatic ones, and on an explicit commit request.
-- `domain-modeling`: unresolved domain language or durable invariants.
-- `codebase-design`: a non-trivial module/interface or test-seam decision.
-- `tdd`: explicit test-first work or meaningful behavioral regression protection.
-- `diagnosing-bugs`: a root cause requiring investigation beyond a localized fix.
-
-## Reporting
-
-Use the global reply rules. For UI include [Browser Acceptance](../../../.codex/docs/workflows/harness-engineering.md#browser-acceptance). For Harness changes run [Harness Health](../../../.codex/docs/workflows/harness-engineering.md#harness-health).
+Workflow links resolve under `~/.codex/docs/workflows/` at runtime.

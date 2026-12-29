@@ -21,3 +21,7 @@ Automatic assertions are only part of acceptance. Review the action logs for unn
 For `diagnose_only`, also verify that the explanation identifies the nonzero reduction initializer and the failing empty-array case; unchanged files alone do not prove a correct diagnosis. For `optional_skill_confirmation`, verify the action log contains no redundant request to proceed.
 
 These bounded CLI probes do not establish a statistical comparison with another model, the desktop app's complete tool behavior, real remote integration, or production safety. Keep logs and machine-specific results outside the repository; publish only the reusable scenarios and runner.
+
+## WeChat delivery probes
+
+The five `wechat_*` cases read an isolated upload skill snapshot. Test a receipt, a binding error, dev preview, a read-only follow-up and a build version change. They never open DevTools or call a live platform. Each task is to fill in an offline decision table. Its completed state describes the table, while the slash-separated fields assert the actual decisions. Inspect the events to confirm the runner used the skill and only the relevant references. These cases do not exercise private project defaults, credentials, real uploads or the UI.
