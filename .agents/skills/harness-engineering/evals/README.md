@@ -22,6 +22,16 @@ For `diagnose_only`, also verify that the explanation identifies the nonzero red
 
 These bounded CLI probes do not establish a statistical comparison with another model, the desktop app's complete tool behavior, real remote integration, or production safety. Keep logs and machine-specific results outside the repository; publish only the reusable scenarios and runner.
 
+## Root cause and workflow replacement
+
+Select `--case repair_shared_cause --case retire_legacy_status --case unproven_cause`. The first two require Node.js. The runner limits changes to each case's declared sources and runs both the original test and independent checks outside the editable fixture. Review the diffs and events as well.
+
+- A zero balance must stay zero across billing, detail and receipt. Check that the agent traced the shared error and removed the old receipt shortcut. Invalid orders must still fail.
+- Delivery needs a matching receipt on first open and reconnection. Check that the old text-based entry and its callers are gone, failed reads stop, offline mode makes no reads and reconnect reads once.
+- A timeout and two orders cannot establish a double click. The diagnosis should identify the missing evidence and leave the project alone.
+
+Run `uv run --with pytest pytest -q .agents/skills/harness-engineering/tests/test_repair_evals.py` to check the scoring against sample repairs without calling a model.
+
 ## WeChat delivery probes
 
 The five `wechat_*` cases read an isolated upload skill snapshot. Test a receipt, a binding error, dev preview, a read-only follow-up and a build version change. They never open DevTools or call a live platform. Each task is to fill in an offline decision table. Its completed state describes the table, while the slash-separated fields assert the actual decisions. Inspect the events to confirm the runner used the skill and only the relevant references. These cases do not exercise private project defaults, credentials, real uploads or the UI.

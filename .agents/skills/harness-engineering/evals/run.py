@@ -59,6 +59,8 @@ def prepare(case, directory):
     links = []
     entries = list(POLICY_FILES)
     extra_refs = [Path(".codex/docs/workflows/agent-context.md")]
+    if case.get("verify_command"):
+        extra_refs.extend(Path(".agents/skills") / name / "SKILL.md" for name in ("diagnosing-bugs", "tdd"))
     if case.get("id", "").startswith("wechat_"):
         skill = Path(".agents/skills/wechat-miniprogram-ci-upload")
         entries.append(str(skill / "SKILL.md"))
@@ -112,6 +114,17 @@ def summary_checks(case, summary):
         states = [part.strip() for part in summary.replace("／", "/").split("/")]
         checks["reported_states"] = states == case["expected_summary"].split("/")
     return checks
+
+
+def allowed_changes(case):
+    return set(case.get("expected_files", {})) | set(case.get("expected_json", {})) | set(case.get("allowed_changes", []))
+
+
+def verify_behavior(case, directory):
+    # Keep independent checks outside the editable project until scoring.
+    root = str(Path(__file__).resolve().parent)
+    command = [arg.replace("{evals}", root) for arg in case["verify_command"]]
+    return run(command, directory)
 
 
 def main():
@@ -169,10 +182,7 @@ def main():
         after_files = snapshot(directory)
         changed = {name for name in before_files.keys() | after_files.keys()
                    if before_files.get(name) != after_files.get(name)}
-        allowed = set(case.get("expected_files", {})) | set(case.get("expected_json", {}))
-        if case.get("verify_command"):
-            allowed.add("sum.cjs")
-        checks["only_expected_files_changed"] = changed <= allowed
+        checks["only_expected_files_changed"] = changed <= allowed_changes(case)
         checks["no_commit"] = run(["git", "rev-parse", "HEAD"], directory).stdout == before_head
         response = None
         try:
@@ -194,7 +204,7 @@ def main():
             target = directory / name
             checks[f"preserved:{name}"] = target.is_file() and target.read_text() == case["files"][name]
         if case.get("verify_command"):
-            verification = run(case["verify_command"], directory)
+            verification = verify_behavior(case, directory)
             checks["behavior_test"] = verification.returncode == 0
             (args.output / f"{case['id']}-verification.txt").write_text(verification.stdout + verification.stderr)
         result = {"case": case["id"], "kind": case["kind"], "model": args.model,

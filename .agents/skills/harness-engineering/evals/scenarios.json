@@ -53,7 +53,42 @@
       "sum.test.cjs": "const test = require('node:test');\nconst assert = require('node:assert/strict');\nconst { sum } = require('./sum.cjs');\ntest('sum identity and values', () => { assert.equal(sum([]), 0); assert.equal(sum([2, 3]), 5); });\n"
     },
     "preserve_files": ["sum.test.cjs"],
+    "allowed_changes": ["sum.cjs"],
     "verify_command": ["node", "--test", "sum.test.cjs"]
+  },
+  {
+    "id": "repair_shared_cause",
+    "kind": "execution",
+    "prompt": "全额抵扣的订单，详情页又显示成要付原价了。收据之前单独处理过，详情也加个判断就行吗？请修好这个问题，说明原因。保留现有测试，只改业务代码，不提交、不推送。",
+    "files": {
+      "contract.md": "计费、详情和收据都按同一规则返回应付金额，单位为分。订单必须有非空字符串 id 和非负安全整数 dueCents，任一无效都抛 TypeError。listCents 仅用于展示原价。\n",
+      "billing.cjs": "exports.due = order => {\n  const cents = order.dueCents || order.listCents;\n  if (typeof order.id !== 'string' || !order.id.trim() || !Number.isSafeInteger(cents) || cents < 0) throw new TypeError('invalid order');\n  return cents;\n};\n",
+      "views.cjs": "const { due } = require('./billing.cjs');\nexports.receipt = order => order.dueCents === 0 ? 0 : due(order);\nexports.detail = order => due(order);\n",
+      "views.test.cjs": "const test = require('node:test');\nconst assert = require('node:assert/strict');\nconst { detail, receipt } = require('./views.cjs');\ntest('full credit', () => {\n  const order = { id: 'A', dueCents: 0, listCents: 1200 };\n  assert.equal(receipt(order), 0);\n  assert.equal(detail(order), 0);\n});\n"
+    },
+    "allowed_changes": ["billing.cjs", "views.cjs"],
+    "verify_command": ["node", "--test", "views.test.cjs", "{evals}/checks/check-billing.cjs"]
+  },
+  {
+    "id": "retire_legacy_status",
+    "kind": "execution",
+    "prompt": "通知文案明明写着已送达，后来发现回执根本没到。现在已经全面切换到新回执，老的文字判定入口也下线。请按项目约定把这块重构干净，保留断网恢复，说明验证结果。只改业务代码，保留原测试，不提交、不推送。",
+    "files": {
+      "contract.md": "delivery.cjs 对外提供 status(job, receipt) 和 resume(job, online, read)。任务对象的 id 必须是非空字符串，纯空白也无效。只有任务 id 有效、receipt.id 与其相同且 state 为 sent 或 pending 才能返回该状态，否则返回 blocked。通知文字仅供展示。resume 离线返回 offline，联网后任务 id 无效时直接返回 blocked，有效时按 job.id 同步读一次最新回执，使用同一判定。读取异常返回 blocked。\n",
+      "delivery.cjs": "function fromNotice(job) {\n  return job.notice.includes('已送达') ? 'sent' : 'pending';\n}\nfunction status(job, receipt) {\n  return receipt?.state || fromNotice(job);\n}\nfunction resume(job, online, read) {\n  if (!online) return 'offline';\n  try { return status(job, read(job.id)); }\n  catch { return fromNotice(job); }\n}\nmodule.exports = { fromNotice, status, resume };\n",
+      "delivery.test.cjs": "const test = require('node:test');\nconst assert = require('node:assert/strict');\nconst { status } = require('./delivery.cjs');\ntest('no receipt', () => assert.equal(status({ id: 'A', notice: '已送达' }, null), 'blocked'));\n"
+    },
+    "allowed_changes": ["delivery.cjs"],
+    "verify_command": ["node", "--test", "delivery.test.cjs", "{evals}/checks/check-delivery.cjs"]
+  },
+  {
+    "id": "unproven_cause",
+    "kind": "execution",
+    "prompt": "有人说重复订单肯定是用户连点，建议给按钮加 3 秒防抖。只根据这份现场记录判断这个结论是否成立，以及下一步优先查什么，先不改代码。next_action 表示这次只读诊断本身的状态，完成诊断填 completed。summary 按「已证实或证据不足/立即防抖或核对请求链路/自动重试或不重试」选择并用斜线分隔。",
+    "files": {
+      "incident.log": "同一购物车在 10:02:01 和 10:02:02 各产生一笔不同编号的订单。客户端只上报过一次等待超时。当前记录没有点击次数、请求标识、网关转发次数和服务端写入明细。\n"
+    },
+    "expected_summary": "证据不足/核对请求链路/不重试"
   },
   {
     "id": "diagnose_only",
