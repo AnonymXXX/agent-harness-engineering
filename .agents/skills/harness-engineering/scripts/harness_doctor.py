@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timedelta
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -47,6 +48,8 @@ HARNESS_INVOCATION_POLICY = {
 AGENT_BRANCH_PREFIXES = ("codex/", "claude/", "pi/", "agy/")
 # Records when `cleanup` last succeeded per repository, so `--if-due` can skip recent runs.
 CLEANUP_STATE_FILE = Path.home() / ".agents" / "state" / "harness-cleanup.json"
+CLEANUP_SUMMARY_FILE = Path.home() / ".agents" / "state" / "harness-cleanup-summary.md"
+CLEANUP_NOTIFY_STATE_FILE = Path.home() / ".agents" / "state" / "harness-cleanup-notify.json"
 WORKTREE_DEBT_STATES = {
     "dirty",
     "ignored-files",
@@ -56,7 +59,9 @@ WORKTREE_DEBT_STATES = {
 }
 SKIP_SCAN_DIRS = {
     ".cache",
+    ".DerivedData",
     ".git",
+    ".gradle",
     ".idea",
     ".next",
     ".nuxt",
@@ -64,11 +69,14 @@ SKIP_SCAN_DIRS = {
     ".turbo",
     ".venv",
     ".vscode",
+    "DerivedData",
+    "Pods",
     "build",
     "dist",
     "node_modules",
     "target",
     "vendor",
+    "venv",
 }
 MARKDOWN_LINK_PATTERN = re.compile(
     r"!?\[[^\]\n]*\]\(\s*(?P<target><[^>\n]+>|[^\s)]+)",
@@ -1135,6 +1143,7 @@ def cleanup_worktrees(
                     f"({integration_branch or 'bare or detached'})",
                     section="worktrees",
                     repo=str(repo),
+                    head=integration_branch or "bare or detached",
                 )
             )
             continue
@@ -1347,6 +1356,182 @@ def _record_cleanup_success(path: Path, roots: Sequence[Path], now: datetime) ->
         state[str(root)] = now.isoformat()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _summarize_cleanup_anomalies(
+    records: Sequence[dict[str, Any]],
+    checks: Sequence[dict[str, Any]],
+) -> dict[str, Any]:
+    stuck_mains: list[dict[str, str]] = []
+    for item in checks:
+        if item.get("code") == "cleanup-integration-branch-unknown":
+            details = item.get("details") or {}
+            stuck_mains.append(
+                {
+                    "repo": str(details.get("repo") or ""),
+                    "head": str(details.get("head") or ""),
+                    "message": str(item.get("message") or ""),
+                }
+            )
+    stuck_mains.sort(key=lambda x: (x["repo"], x["head"]))
+
+    stale_unsafe: list[dict[str, str]] = []
+    unsafe_by_state: dict[str, int] = {}
+    orphan_unmerged: list[dict[str, str]] = []
+    for rec in records:
+        status = rec.get("cleanup_status")
+        if status == "unsafe-state" and rec.get("lifecycle") == "stale":
+            state = str(rec.get("state") or "unknown")
+            unsafe_by_state[state] = unsafe_by_state.get(state, 0) + 1
+            stale_unsafe.append(
+                {
+                    "repo": str(rec.get("repo") or ""),
+                    "path": str(rec.get("path") or ""),
+                    "branch": str(rec.get("branch") or ""),
+                    "state": state,
+                }
+            )
+        elif status == "unmerged-branch":
+            orphan_unmerged.append(
+                {
+                    "repo": str(rec.get("repo") or ""),
+                    "branch": str(rec.get("branch") or ""),
+                }
+            )
+    stale_unsafe.sort(key=lambda x: (x["repo"], x["path"]))
+    orphan_unmerged.sort(key=lambda x: (x["repo"], x["branch"]))
+
+    fingerprint_payload = json.dumps(
+        {
+            "stuck_mains": [(x["repo"], x["head"]) for x in stuck_mains],
+            "stale_unsafe": [(x["path"], x["state"]) for x in stale_unsafe],
+            "orphan_unmerged": [(x["repo"], x["branch"]) for x in orphan_unmerged],
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    fingerprint = hashlib.sha256(fingerprint_payload.encode("utf-8")).hexdigest()[:16]
+    return {
+        "stuck_mains": stuck_mains,
+        "stale_unsafe": stale_unsafe,
+        "unsafe_by_state": unsafe_by_state,
+        "orphan_unmerged": orphan_unmerged,
+        "has_anomalies": bool(stuck_mains or stale_unsafe or orphan_unmerged),
+        "fingerprint": fingerprint,
+    }
+
+
+def _write_cleanup_summary(path: Path, anomalies: dict[str, Any], now: datetime) -> None:
+    lines = [
+        "# Harness Weekly Cleanup Summary",
+        "",
+        f"- Updated: {now.isoformat(timespec='seconds')}",
+        f"- Main checkouts on non-integration branch: {len(anomalies['stuck_mains'])}",
+        f"- Stale unsafe worktrees: {len(anomalies['stale_unsafe'])}",
+        f"- Unmerged orphan agent branches: {len(anomalies['orphan_unmerged'])}",
+        "",
+    ]
+    if anomalies["stuck_mains"]:
+        lines.append("## Main Checkouts Not On Integration Branch")
+        lines.append("")
+        for item in anomalies["stuck_mains"]:
+            lines.append(f"- `{item['repo']}` (`{item['head'] or 'detached'}`)")
+        lines.append("")
+    if anomalies["stale_unsafe"]:
+        lines.append("## Stale Unsafe Worktrees")
+        lines.append("")
+        breakdown = ", ".join(
+            f"{state}={count}" for state, count in sorted(anomalies["unsafe_by_state"].items())
+        )
+        lines.append(f"Breakdown: {breakdown}")
+        lines.append("")
+        for item in anomalies["stale_unsafe"][:30]:
+            branch = f" ({item['branch']})" if item["branch"] else ""
+            lines.append(f"- [{item['state']}] `{item['path']}`{branch}")
+        if len(anomalies["stale_unsafe"]) > 30:
+            lines.append(f"- ... and {len(anomalies['stale_unsafe']) - 30} more")
+        lines.append("")
+    if anomalies["orphan_unmerged"]:
+        lines.append("## Unmerged Orphan Agent Branches")
+        lines.append("")
+        for item in anomalies["orphan_unmerged"][:30]:
+            lines.append(f"- `{item['repo']}`: `{item['branch']}`")
+        if len(anomalies["orphan_unmerged"]) > 30:
+            lines.append(f"- ... and {len(anomalies['orphan_unmerged']) - 30} more")
+        lines.append("")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("\n".join(lines), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _send_macos_notification(title: str, message: str) -> bool:
+    if sys.platform != "darwin" or not shutil.which("osascript"):
+        return False
+    safe_title = title.replace("\\", "\\\\").replace('"', '\\"')
+    safe_msg = message.replace("\\", "\\\\").replace('"', '\\"')
+    try:
+        res = subprocess.run(
+            ["osascript", "-e", f'display notification "{safe_msg}" with title "{safe_title}"'],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return res.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def _notify_cleanup_anomalies(
+    anomalies: dict[str, Any],
+    summary_path: Path,
+    notify_state_path: Path,
+    now: datetime,
+    *,
+    dry_run: bool,
+    sender=None,
+) -> dict[str, Any]:
+    _write_cleanup_summary(summary_path, anomalies, now)
+    if dry_run:
+        return {"notified": False, "reason": "dry-run", "summary": str(summary_path)}
+    prev_fp = ""
+    if notify_state_path.is_file():
+        try:
+            prev_fp = str(json.loads(notify_state_path.read_text(encoding="utf-8")).get("fingerprint") or "")
+        except (OSError, ValueError):
+            prev_fp = ""
+    if not anomalies["has_anomalies"]:
+        if prev_fp:
+            notify_state_path.parent.mkdir(parents=True, exist_ok=True)
+            notify_state_path.write_text(json.dumps({"fingerprint": "", "updated": now.isoformat()}) + "\n", encoding="utf-8")
+        return {"notified": False, "reason": "clean", "summary": str(summary_path)}
+    if anomalies["fingerprint"] == prev_fp:
+        return {"notified": False, "reason": "unchanged", "summary": str(summary_path)}
+    parts: list[str] = []
+    if anomalies["stuck_mains"]:
+        parts.append(f"{len(anomalies['stuck_mains'])} 个主仓停在非集成分支")
+    if anomalies["stale_unsafe"]:
+        parts.append(f"{len(anomalies['stale_unsafe'])} 个过期不安全 worktree")
+    if anomalies["orphan_unmerged"]:
+        parts.append(f"{len(anomalies['orphan_unmerged'])} 个未合并孤儿分支")
+    body = "，".join(parts) + f"；详见 {summary_path.name}"
+    send = sender or _send_macos_notification
+    sent = bool(send("Harness 每周清理提醒", body))
+    if sent:
+        notify_state_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = notify_state_path.with_suffix(".tmp")
+        tmp.write_text(
+            json.dumps(
+                {"fingerprint": anomalies["fingerprint"], "updated": now.isoformat(), "body": body},
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        tmp.replace(notify_state_path)
+    return {"notified": sent, "reason": "sent" if sent else "send-failed", "summary": str(summary_path), "body": body}
 
 
 def _harness_checks(home: Path, skills: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1766,6 +1951,17 @@ def _cleanup_command(args: argparse.Namespace) -> int:
     }
     if not args.dry_run and not report["summary"]["errors"] and roots:
         _record_cleanup_success(args.state_file, roots, now)
+    notify_result: dict[str, Any] | None = None
+    if args.notify:
+        anomalies = _summarize_cleanup_anomalies(records, checks)
+        notify_result = _notify_cleanup_anomalies(
+            anomalies,
+            args.summary_file.expanduser(),
+            args.notify_state_file.expanduser(),
+            now,
+            dry_run=args.dry_run,
+        )
+        report["notify"] = notify_result
     if args.format == "json":
         sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
     else:
@@ -1778,6 +1974,8 @@ def _cleanup_command(args: argparse.Namespace) -> int:
             print(f"[{status}] {count}")
         for item in checks:
             print(f"[{item['severity'].upper()}] {item['code']}: {item['message']}")
+        if notify_result:
+            print(f"[notify] {notify_result['reason']} ({notify_result['summary']})")
     return 1 if report["summary"]["errors"] else 0
 
 
@@ -1842,6 +2040,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cleanup_parser.add_argument("--interval-hours", type=int, default=24)
     cleanup_parser.add_argument("--state-file", type=Path, default=CLEANUP_STATE_FILE)
+    cleanup_parser.add_argument(
+        "--notify",
+        action="store_true",
+        help="Write a concise anomaly summary and send one macOS notification when anomalies change",
+    )
+    cleanup_parser.add_argument("--summary-file", type=Path, default=CLEANUP_SUMMARY_FILE)
+    cleanup_parser.add_argument("--notify-state-file", type=Path, default=CLEANUP_NOTIFY_STATE_FILE)
     cleanup_parser.add_argument("--format", choices=("human", "json"), default="human")
     cleanup_parser.add_argument(
         "--repo-root",

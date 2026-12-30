@@ -1175,9 +1175,90 @@ class ReportTests(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):
                 parser.parse_args(["cleanup"])
-        parsed = parser.parse_args(["cleanup", "--safe", "--dry-run"])
+        parsed = parser.parse_args(["cleanup", "--safe", "--dry-run", "--notify"])
         self.assertEqual(7, parsed.older_than_days)
         self.assertTrue(parsed.dry_run)
+        self.assertTrue(parsed.notify)
+
+    def test_discover_repositories_skips_derived_data_and_pods(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            real_repo = root / "app"
+            real_repo.mkdir()
+            run("git", "init", "-q", cwd=real_repo)
+            ignored = root / "app" / ".DerivedData" / "SourcePackages" / "checkouts" / "Sparkle"
+            ignored.mkdir(parents=True)
+            run("git", "init", "-q", cwd=ignored)
+            pods_repo = root / "app" / "Pods" / "Dep"
+            pods_repo.mkdir(parents=True)
+            run("git", "init", "-q", cwd=pods_repo)
+
+            repos, checks = doctor._discover_repositories([root])
+
+        self.assertEqual([real_repo.resolve()], repos)
+        self.assertEqual([], checks)
+
+    def test_cleanup_notify_deduplicates_until_anomalies_change(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state_dir = Path(tmp)
+            summary = state_dir / "summary.md"
+            notify_state = state_dir / "notify.json"
+            now = doctor.datetime(2026, 12, 30, 10, 0).astimezone()
+            records = [
+                {
+                    "repo": "/tmp/app",
+                    "path": "/tmp/app/.claude/worktrees/old",
+                    "branch": "agy/old",
+                    "state": "dirty",
+                    "lifecycle": "stale",
+                    "cleanup_status": "unsafe-state",
+                }
+            ]
+            checks = [
+                doctor.check(
+                    "warning",
+                    "cleanup-integration-branch-unknown",
+                    "Skipped cleanup for /tmp/app",
+                    section="worktrees",
+                    repo="/tmp/app",
+                    head="refs/heads/agy/stuck",
+                )
+            ]
+            anomalies = doctor._summarize_cleanup_anomalies(records, checks)
+            sent: list[tuple[str, str]] = []
+
+            def sender(title: str, body: str) -> bool:
+                sent.append((title, body))
+                return True
+
+            dry = doctor._notify_cleanup_anomalies(
+                anomalies, summary, notify_state, now, dry_run=True, sender=sender
+            )
+            self.assertFalse(dry["notified"])
+            self.assertEqual("dry-run", dry["reason"])
+            self.assertTrue(summary.is_file())
+            self.assertIn("refs/heads/agy/stuck", summary.read_text(encoding="utf-8"))
+
+            first = doctor._notify_cleanup_anomalies(
+                anomalies, summary, notify_state, now, dry_run=False, sender=sender
+            )
+            self.assertTrue(first["notified"])
+            self.assertEqual(1, len(sent))
+
+            second = doctor._notify_cleanup_anomalies(
+                anomalies, summary, notify_state, now, dry_run=False, sender=sender
+            )
+            self.assertFalse(second["notified"])
+            self.assertEqual("unchanged", second["reason"])
+            self.assertEqual(1, len(sent))
+
+            more_records = [*records, {**records[0], "path": "/tmp/app/.claude/worktrees/old2"}]
+            changed = doctor._summarize_cleanup_anomalies(more_records, checks)
+            third = doctor._notify_cleanup_anomalies(
+                changed, summary, notify_state, now, dry_run=False, sender=sender
+            )
+            self.assertTrue(third["notified"])
+            self.assertEqual(2, len(sent))
 
     def test_main_returns_two_for_runtime_environment_errors(self) -> None:
         original = doctor._doctor_command

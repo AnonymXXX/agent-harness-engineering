@@ -25,7 +25,7 @@ cat > "$PLIST" <<PL
   <array>
     <string>$UV</string><string>run</string>
     <string>$HOME/.agents/skills/harness-engineering/scripts/harness_doctor.py</string>
-    <string>cleanup</string><string>--safe</string>
+    <string>cleanup</string><string>--safe</string><string>--notify</string>
     <string>--repo-root</string><string>$HOME/Documents/jobs</string>
     <string>--repo-root</string><string>$REPO</string>
   </array>
