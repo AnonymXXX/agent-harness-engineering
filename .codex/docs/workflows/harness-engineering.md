@@ -21,6 +21,15 @@ Do not start a backend service, its middleware, or a local environment to valida
 
 When validation fails for a reason that looks unrelated to the change, report the failing command, the failure, why it is believed pre-existing, and whether it blocks the task; never count it as a pass.
 
+### Test Suite Hygiene
+
+Keep test suites fast and high-signal without adding audit overhead to ordinary edits:
+
+- Expose configurable intervals for polling, backoff, or shutdown loops so tests inject short waits instead of sleeping through real production timers.
+- When removing a retired entrypoint or replacing a subsystem, audit tests that only exercise the removed path as part of the cleanup.
+- Trigger a read-only test-suite audit only when a major refactor retires old paths, full runs become noticeably slow (e.g. >30–60s or repeated fixed-second waits), or shared-layer edits repeatedly force churn in obsolete tests.
+- Audit order: profile real per-test and per-file durations first → apply zero-deletion speedups first (shorten test waits, verify safe parallel execution) → map live reachability and reverse imports to separate pure-legacy, mixed, and active suites → migrate any live-module edge cases out of mixed/retired files before proposing deletions. Never auto-delete tests without verifying coverage and confirming with the user.
+
 The optional [behavior scenarios](../../../.agents/skills/harness-engineering/evals/README.md) are for an explicitly requested model migration or behavior regression only; they consume model usage.
 
 ## Browser Acceptance

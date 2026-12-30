@@ -26,6 +26,8 @@ The deep audit reports:
 
 Warnings are maintenance prompts, not authorization to change project state. Doctor never edits documentation or memory.
 
+During project-stage closeout or after retiring a subsystem, also apply [Test Suite Hygiene](harness-engineering.md#test-suite-hygiene) as a read-only check before proposing test cleanup.
+
 ## Engineering Rule Verification
 
 Prefer this explicit mapping in new engineering rules:
