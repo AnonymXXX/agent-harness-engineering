@@ -1418,6 +1418,68 @@ def _harness_checks(home: Path, skills: Sequence[dict[str, Any]]) -> list[dict[s
                     path=str(path),
                 )
             )
+    checks.extend(_client_skill_link_checks(home, skills))
+    return checks
+
+
+def _client_skill_link_checks(
+    home: Path,
+    skills: Sequence[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Verify configured client skill discovery directories stay valid and in sync."""
+    checks: list[dict[str, Any]] = []
+    skill_dirs = {
+        Path(item["path"]).name if item.get("path") else item.get("name", "")
+        for item in skills
+    }
+    skill_dirs.discard("")
+    targets = (
+        ("claude", home / ".claude" / "skills", True),
+        ("agy", home / ".gemini" / "config" / "skills", False),
+    )
+    for client, directory, require_all in targets:
+        if not directory.is_dir():
+            continue
+        present: set[str] = set()
+        for entry in sorted(directory.iterdir(), key=lambda p: p.name):
+            if entry.name.startswith("."):
+                continue
+            present.add(entry.name)
+            if entry.is_symlink():
+                if not entry.exists():
+                    checks.append(
+                        check(
+                            "error",
+                            "client-skill-broken-link",
+                            f"Broken skill symlink in {client} discovery dir: {entry}",
+                            client=client,
+                            skill=entry.name,
+                            path=str(entry),
+                        )
+                    )
+            elif entry.is_dir():
+                checks.append(
+                    check(
+                        "warning",
+                        "client-skill-not-symlink",
+                        f"Client skill entry should be a symlink, not a copy: {entry}",
+                        client=client,
+                        skill=entry.name,
+                        path=str(entry),
+                    )
+                )
+        if require_all:
+            for name in sorted(skill_dirs - present):
+                checks.append(
+                    check(
+                        "warning",
+                        "client-skill-link-missing",
+                        f"Skill is missing a {client} discovery symlink: {name}",
+                        client=client,
+                        skill=name,
+                        path=str(directory / name),
+                    )
+                )
     return checks
 
 

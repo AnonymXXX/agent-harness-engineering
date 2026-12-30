@@ -50,8 +50,8 @@ The agent should compare at least these areas:
 | Risk control | Select Fast or Standard Lane checks and use isolated Git worktrees for medium- and high-risk tasks when needed. |
 | Skill routing | Choose focused workflows for code design, diagnosis, domain modeling, TDD, and related work. |
 | Validation | Run the smallest credible test, lint, build, or Doctor checks for the affected surface. |
-| Git and platform operations | Use reusable workflows for commits, GitHub operations, and releases with explicit stop conditions. Task branches stay local; validated work can be pushed straight to non-production branches such as `dev`, `test`, or `uat`, and the agent asks before cleaning up the worktree. |
-| Agent collaboration | Codex leads by default, calls Gemini through the agy CLI as needed, and verifies the result before delivery. There is no delegation quota. |
+| Git and platform operations | Use reusable workflows for commits, GitHub operations, and releases with explicit stop conditions. Task branches stay local; validated work can be pushed straight to non-production branches such as `dev`, `test`, or `uat`; clean merged worktrees are removed automatically and the agent asks when anything remains. |
+| Agent collaboration | The active agent leads, calls another model or subagent for blind second opinions as needed, and verifies the result before delivery. There is no delegation quota. |
 | Knowledge capture | Add only long-lived rules and decisions that pass the Capture Gate, reducing documentation noise. |
 | Recovery and upgrades | Keep a single source of truth through versioned configuration and symlinks; the historical one-command installer remains recoverable from Git history. |
 
@@ -126,15 +126,12 @@ ln -s ~/.codex/AGENTS.md ~/.pi/agent/AGENTS.md
 ln -s $H/.pi/agent/APPEND_SYSTEM.md ~/.pi/agent/APPEND_SYSTEM.md
 ln -s $H/.pi/agent/extensions/commit-message-check.ts ~/.pi/agent/extensions/
 
-# Antigravity CLI (agy): global rules, platform adapter rule, commit-message check hook, and skill discovery links
-mkdir -p ~/.gemini/config/rules ~/.gemini/config/skills
+# Antigravity CLI (agy): global rules, platform adapter rule, and commit-message check hook (agy discovers ~/.agents/skills directly; optional compatibility symlinks may live under ~/.gemini/config/skills/)
+mkdir -p ~/.gemini/config/rules
 ln -s ~/.codex/AGENTS.md ~/.gemini/AGENTS.md
 ln -s $H/.gemini/config/rules/harness-platform-adapter.md ~/.gemini/config/rules/
 ln -s $H/.gemini/config/hooks.json ~/.gemini/config/hooks.json
 ln -s $H/.gemini/config/commit-message-check.py ~/.gemini/config/
-for skill in $H/.agents/skills/*; do
-  ln -s "../../../.agents/skills/$(basename "$skill")" ~/.gemini/config/skills/
-done
 ```
 
 Finally, run the checks:
@@ -143,6 +140,8 @@ Finally, run the checks:
 uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py index --write
 uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py index --check
 uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py doctor
+# Run this repository's full test suite:
+uv run --no-project --with pytest --with pyyaml python -m pytest -q
 ```
 
 If a link target already exists, move it aside with `/usr/bin/trash` before linking. These steps do
@@ -153,8 +152,9 @@ rules and skills.
 - Browser work defaults to the `magpie-browser` MCP (install magpie and register it in each agent; for agy,
   in `~/.gemini/config/mcp_config.json`); Codex's Browser/Chrome plugins, Claude's built-in browser and Claude
   in Chrome, or Antigravity's own browser tools are fallbacks only.
-- agy reads only `~/.gemini/` and not `~/.agents/skills`, so skills need discovery links under
-  `~/.gemini/config/skills/`. Hooks added through `/hooks` land in the linked `hooks.json`; keep machine-only
+- agy keeps global rules and hooks under `~/.gemini/config/` and discovers skills directly from
+  `~/.agents/skills/`; any entries kept under `~/.gemini/config/skills/` should be discovery symlinks
+  only, never copies. Hooks added through `/hooks` land in the linked `hooks.json`; keep machine-only
   hooks in a workspace `.agents/hooks.json` instead.
 - `~/.claude/settings.json` holds machine settings and is not linked; merge the hooks from
   `.claude/settings.hooks.json` into it.

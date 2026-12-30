@@ -44,8 +44,8 @@ Agent 应重点比较以下方面：
 | 风险控制 | 按 Fast、Standard 两档 Lane 选择检查强度，中高风险任务在必要时使用独立 Git worktree。 |
 | Skill 路由 | 根据代码设计、故障诊断、领域建模、TDD 等任务自动选择专业工作流。 |
 | 验证 | 根据修改范围运行最小但可信的测试、lint、构建或 Doctor 检查。 |
-| Git 与平台操作 | 提交、GitHub 操作和发布走可复用流程并保留明确的停止条件；任务分支只留本地，验证通过后可直接推到 `dev`、`test`、`uat` 等非生产分支，清理 worktree 前先问你。 |
-| Agent 协作 | 默认由 Codex 主导，按需调用 agy CLI 请 Gemini 协助，Codex 核实结果并交付。没有固定派发配额。 |
+| Git 与平台操作 | 提交、GitHub 操作和发布走可复用流程并保留明确的停止条件；任务分支只留本地，验证通过后可直接推到 `dev`、`test`、`uat` 等非生产分支；干净且已合并的 worktree 自动清理，有残留再询问。 |
+| Agent 协作 | 当前主会话主导，按需请其他模型或子代理做盲评与复核，主会话核实结果并交付。没有固定派发配额。 |
 | 知识沉淀 | 只有满足 Capture Gate 的长期规则和决策才进入项目文档，减少文档噪声。 |
 | 恢复与升级 | 通过版本化配置和符号链接保持单一事实源；历史一键安装器可从 Git 历史找回。 |
 
@@ -116,15 +116,12 @@ ln -s ~/.codex/AGENTS.md ~/.pi/agent/AGENTS.md
 ln -s $H/.pi/agent/APPEND_SYSTEM.md ~/.pi/agent/APPEND_SYSTEM.md
 ln -s $H/.pi/agent/extensions/commit-message-check.ts ~/.pi/agent/extensions/
 
-# Antigravity CLI（agy）：全局规则、平台适配规则、提交信息检查 hook 和 Skill 发现链接
-mkdir -p ~/.gemini/config/rules ~/.gemini/config/skills
+# Antigravity CLI（agy）：全局规则、平台适配规则、提交信息检查 hook（agy 直接读取 ~/.agents/skills，无需强制建副本；如需兼容旧目录可在 ~/.gemini/config/skills/ 建发现软链）
+mkdir -p ~/.gemini/config/rules
 ln -s ~/.codex/AGENTS.md ~/.gemini/AGENTS.md
 ln -s $H/.gemini/config/rules/harness-platform-adapter.md ~/.gemini/config/rules/
 ln -s $H/.gemini/config/hooks.json ~/.gemini/config/hooks.json
 ln -s $H/.gemini/config/commit-message-check.py ~/.gemini/config/
-for skill in $H/.agents/skills/*; do
-  ln -s "../../../.agents/skills/$(basename "$skill")" ~/.gemini/config/skills/
-done
 ```
 
 最后检查：
@@ -133,6 +130,8 @@ done
 uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py index --write
 uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py index --check
 uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py doctor
+# 运行本仓库全量单测：
+uv run --no-project --with pytest --with pyyaml python -m pytest -q
 ```
 
 链接目标已存在时先用 `/usr/bin/trash` 移走备份再链接。这些步骤不会复制或覆盖机器相关的
@@ -142,8 +141,7 @@ uv run ~/.agents/skills/harness-engineering/scripts/harness_doctor.py doctor
 - 浏览器默认使用 `magpie-browser` MCP（需安装 magpie 并在各 Agent 中注册；agy 写在
   `~/.gemini/config/mcp_config.json`），不可用时才回退到 Codex 的 Browser/Chrome 插件、Claude 的内置浏览器与
   Claude in Chrome，或 Antigravity 自带的浏览器工具。
-- agy 只读 `~/.gemini/` 下的配置，不读 `~/.agents/skills`，所以 Skill 要在 `~/.gemini/config/skills/` 建发现链接；
-  `/hooks` 新加的 hook 会写进链接到仓库的 `hooks.json`，本机专用的 hook 改放工作区 `.agents/hooks.json`。
+- agy 的全局规则与 hook 放在 `~/.gemini/config/`，Skill 可直接从 `~/.agents/skills/` 发现；若保留 `~/.gemini/config/skills/` 下的条目，只作兼容发现软链，不要放副本。`/hooks` 新加的 hook 会写进链接到仓库的 `hooks.json`，本机专用的 hook 改放工作区 `.agents/hooks.json`。
 - `~/.claude/settings.json` 含本机设置，不做链接；把 `.claude/settings.hooks.json` 中的 hook 合并进去即可。
 - 日常生图和改图默认用 Codex 内置工具。已有 [批量出图流程](.codex/docs/workflows/image-generation.md) 使用第三方技能 `baoyu-image-gen`。
   批量生图跟随 Codex 当前默认模型。需要批量流程的启动脚本时执行 `mkdir -p ~/.local/share/agent-shims && ln -s $H/.local/share/agent-shims/codex-imagegen ~/.local/share/agent-shims/`。

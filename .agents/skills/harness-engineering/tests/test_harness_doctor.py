@@ -154,6 +154,47 @@ class SkillIndexTests(unittest.TestCase):
         self.assertIn("not-applicable | pending | passed", content)
         self.assertIn("; integration: none | local-only", content)
 
+    def test_client_skill_link_checks_flag_missing_broken_and_copied_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            skills_root = home / ".agents" / "skills"
+            for name in ("alpha-skill", "beta-skill"):
+                (skills_root / name).mkdir(parents=True)
+            claude_skills = home / ".claude" / "skills"
+            claude_skills.mkdir(parents=True)
+            (claude_skills / "alpha-skill").symlink_to(skills_root / "alpha-skill")
+            (claude_skills / "dangling-skill").symlink_to(skills_root / "missing-target")
+
+            agy_skills = home / ".gemini" / "config" / "skills"
+            agy_skills.mkdir(parents=True)
+            (agy_skills / "copied-skill").mkdir()
+
+            skills = [
+                {"name": "alpha-skill", "path": str(skills_root / "alpha-skill")},
+                {"name": "beta-skill", "path": str(skills_root / "beta-skill")},
+            ]
+            checks = doctor._client_skill_link_checks(home, skills)
+            by_code = {(item["code"], item["details"]["client"], item["details"]["skill"]): item["severity"] for item in checks}
+
+            self.assertEqual("warning", by_code[("client-skill-link-missing", "claude", "beta-skill")])
+            self.assertEqual("error", by_code[("client-skill-broken-link", "claude", "dangling-skill")])
+            self.assertEqual("warning", by_code[("client-skill-not-symlink", "agy", "copied-skill")])
+            self.assertNotIn(("client-skill-link-missing", "agy", "beta-skill"), by_code)
+
+    def test_client_skill_link_checks_pass_when_synced(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            skills_root = home / ".agents" / "skills"
+            (skills_root / "alpha-skill").mkdir(parents=True)
+            claude_skills = home / ".claude" / "skills"
+            claude_skills.mkdir(parents=True)
+            (claude_skills / "alpha-skill").symlink_to(skills_root / "alpha-skill")
+            agy_skills = home / ".gemini" / "config" / "skills"
+            agy_skills.mkdir(parents=True)
+
+            skills = [{"name": "alpha-skill", "path": str(skills_root / "alpha-skill")}]
+            self.assertEqual([], doctor._client_skill_link_checks(home, skills))
+
 
     def test_discovers_valid_skills_and_renders_stable_sorted_index(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
