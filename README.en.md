@@ -108,7 +108,7 @@ done
 Then add the part for each agent you use:
 
 ```bash
-# Codex: commit-message check hook (active after you trust it in Codex's /hooks) and the DESIGN.md template
+# Codex: commit-message and Git push guard hooks (active after you trust them in Codex's /hooks) and the DESIGN.md template
 ln -s $H/.codex/hooks.json ~/.codex/hooks.json
 ln -s $H/.codex/templates ~/.codex/templates
 
@@ -120,13 +120,14 @@ for skill in $H/.agents/skills/*; do
   ln -s "../../.agents/skills/$(basename "$skill")" ~/.claude/skills/
 done
 
-# Pi: global rules, platform adapter, and commit-message check extension (Pi reads skills from ~/.agents/skills directly)
+# Pi: global rules, platform adapter, commit-message check, and Git push guard extensions (Pi reads skills from ~/.agents/skills directly)
 mkdir -p ~/.pi/agent/extensions
 ln -s ~/.codex/AGENTS.md ~/.pi/agent/AGENTS.md
 ln -s $H/.pi/agent/APPEND_SYSTEM.md ~/.pi/agent/APPEND_SYSTEM.md
 ln -s $H/.pi/agent/extensions/commit-message-check.ts ~/.pi/agent/extensions/
+ln -s $H/.pi/agent/extensions/git-push-check.ts ~/.pi/agent/extensions/
 
-# Antigravity CLI (agy): global rules, platform adapter rule, and commit-message check hook (agy discovers ~/.agents/skills directly; optional compatibility symlinks may live under ~/.gemini/config/skills/)
+# Antigravity CLI (agy): global rules, platform adapter rule, commit-message check, and Git push guard hooks (agy discovers ~/.agents/skills directly; optional compatibility symlinks may live under ~/.gemini/config/skills/)
 mkdir -p ~/.gemini/config/rules
 ln -s ~/.codex/AGENTS.md ~/.gemini/AGENTS.md
 ln -s $H/.gemini/config/rules/harness-platform-adapter.md ~/.gemini/config/rules/

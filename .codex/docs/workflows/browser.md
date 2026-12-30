@@ -12,7 +12,7 @@ The global [Browser And Web Access](../../AGENTS.md#browser-and-web-access) rule
 
 - `magpie-browser` 未连接、报错或缺少任务所需能力时，才回退到平台自带浏览器：Codex 用 Browser 插件，Chrome 登录态需求用 Chrome 插件；Claude Code 按 `~/.claude/rules/harness-platform-adapter.md` 使用内置浏览器面板和 Claude in Chrome。回退前说明具体原因。
 - 用户点名其他浏览器或工具时，按用户指定。
-- 登录墙（跳转登录页、内容或搜索要求登录）：先用 `browsers` / `use_browser` 确认 magpie 连接的是带登录态的浏览器；仍未登录时按 Human Verification 交给用户登录，不降级为只查公开内容。站点安全策略拦截不属于登录墙，不得换浏览器绕过。
+- 登录墙（跳转登录页、内容或搜索要求登录）：先用 `browsers` / `use_browser` 确认 magpie 连接的是带登录态的浏览器；仍未登录时按 Human Verification 交给用户登录（若使用 Codex 浏览器插件，调用 `tab.markHandoff()`），不降级为只查公开内容。站点安全策略拦截不属于登录墙，不得换浏览器绕过。
 - 操作映射：`snapshot`（`interactive: true`）定位元素，`click` / `type` / `select` 按 `ref` 操作，`text` 读取并核对结果；`screenshot` 仅用于视觉内容。
 
 所选浏览器不可用或缺少任务所需能力时，按对应插件的故障排查流程处理；仍无法覆盖时明确报告限制并停止对应步骤。

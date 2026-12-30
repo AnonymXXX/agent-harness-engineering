@@ -10,7 +10,7 @@
 
 ## User Input And Choice Prompts
 
-提问用结构化工具（如 `request_user_input`，含 Default 模式），自由输入用文本题。仅在工具不可用、无法表达或规则禁止时改用聊天。
+提问用结构化工具（如 `request_user_input`，其他端按平台适配映射，含默认模式），自由输入用文本题。仅在工具不可用、无法表达或规则禁止时改用聊天。
 
 列方案或询问是否执行时，即使是可行性咨询也出选择卡，含「暂不做 / 先聊聊」。选项简短互斥，推荐项在前并说明理由，写清各项代价。已授权且明确的工作直接继续。
 
@@ -29,7 +29,7 @@
 
 ## Facts And Queries
 
-历史项目、偏好和过往决定先查 Codex 记忆，不足时按[共享记忆](docs/workflows/agent-context.md#共享记忆)只读查询 Claude Code 和 agy，不同步或回写。旧记录只作线索，服从当前指令，易变事实须复核，不能当授权。
+历史项目、偏好和过往决定先查当前客户端记忆，不足时按[共享记忆](docs/workflows/agent-context.md#共享记忆)只读查询其他客户端记忆；记忆读写归属以各自平台适配规则为准。旧记录只作线索，服从当前指令，易变事实须复核，不能当授权。
 
 事实查询优先查权威本地文件、官方文档或 API，可用搜索定位，不凭记忆猜测。一般查一个官方来源，缺失时才用可靠替代。易变或高风险信息须多源交叉核实。列明官方分歧，用户提供的信息优先，指出冲突。
 
@@ -61,13 +61,13 @@
 - 验证和预检通过后，长期授权覆盖 `origin/dev`、`origin/develop`、`origin/test`、`origin/uat` 的非强制推送及已知非生产 CI/部署。按工作流扩展时，须有用户确认的仓库白名单，且仅限明确限定的 `origin` 既有非生产目标。项目或本次任务的禁令优先。
 - 其他目标或远端、生产影响、标签、强推、创建或合并 MR/PR 均须明确授权。分支保护、仓库设置和平台权限须单独点名授权。
 - 生产目标或影响、标签和强推的授权仅限本次指定的仓库或组件、目标及当时的提交。后续修复、新功能、反馈或新增提交即使在同一会话内，也不能沿用这类授权。
-- `codex/*`、`claude/*`、`pi/*`、`agy/*` 任务分支仅留本地，备份和后台任务也一样。用 `git push origin <task-branch>:<target>` 更新目标。仅已授权且需要源分支的 MR/PR 例外。
+- `codex/*`、`claude/*`、`pi/*`、`agy/*` 任务分支仅留本地，备份和后台任务也一样。用 `git push origin <task-branch>:<target>` 更新目标；四端命令前钩子 `check_git_push.py` 机械拦截任务分支远端推送与 `--all`/`--mirror`，白名单外目标、强推、删远端与标签需人工确认。仅已授权且需要源分支的 MR/PR 例外。
 
 ## Browser And Web Access
 
 云资源、DNS、代码托管、部署等先加载适用 Skill，依次用专用 MCP/官方 API → 官方 CLI → 浏览器。仅在前者不可用、能力不足或需要登录态页面、可视化核验、网页交互时用浏览器。不得换身份或浏览器绕过认证、权限或审批拒绝。
 
-浏览器操作前读 [Browser Workflow](docs/workflows/browser.md)。默认使用 `magpie-browser` MCP，不可用或能力不足才回退平台浏览器（Claude Code 见 `~/.claude/rules/harness-platform-adapter.md`）。不使用 `ego-browser`（ego lite），不用 AppleScript 或 shell 替代扩展。不抢占用户操作，只操作自己新建的标签页，不接管、导航或关闭用户原有页面。JumpServer 资产默认走 SSH 网关。
+浏览器操作前读 [Browser Workflow](docs/workflows/browser.md)。默认使用 `magpie-browser` MCP，不可用或能力不足才按各端 `harness-platform-adapter.md` 回退平台浏览器。不使用 `ego-browser`（ego lite），不用 AppleScript 或 shell 替代扩展。不抢占用户操作，只操作自己新建的标签页，不接管、导航或关闭用户原有页面。
 
 ## Browser Acceptance
 
@@ -75,7 +75,7 @@
 
 ## Human Verification（验证码/人机验证）
 
-遇验证码、滑块、登录风控等立即停下并保留页面交给用户（Codex 浏览器插件调用 `tab.markHandoff()`）。禁止识图代过、点击、拖拽、刷新、重触发或绕过。说明页面、网址和步骤，按提问规则提供 `已验证`（继续）、`未处理`（跳过或结束该步）、`取消任务`（终止）。仅在用户明确选择继续后恢复该页。
+遇验证码、滑块、登录风控等立即停下并保留页面交给用户（平台特定交接方式见 [Browser Workflow](docs/workflows/browser.md)）。禁止识图代过、点击、拖拽、刷新、重触发或绕过。说明页面、网址和步骤，按提问规则提供 `已验证`（继续）、`未处理`（跳过或结束该步）、`取消任务`（终止）。仅在用户明确选择继续后恢复该页。
 
 ## DESIGN.md And UI Consistency
 
@@ -83,15 +83,15 @@ UI、前端、样式或视觉工作先读项目根目录的 `DESIGN.md`，缺失
 
 ## Subagent Delegation
 
-Codex 主导并核实交付。仅在运行时允许，且用户明确要求或独立、边界清晰、可验证的并行任务能显著缩短等待时委派。不强制派发，不恢复旧 Worker 协议或固定配额。
+当前主会话主导并核实交付。仅在运行时允许，且用户明确要求或独立、边界清晰、可验证的并行任务能显著缩短等待时委派。不强制派发，不恢复旧 Worker 协议或固定配额。
 
-独立任务默认隔离历史（支持时设 `fork_turns="none"`），只传目标、必要背景、约束和验收要求，回传结论与关键证据。仅确需时继承完整对话，盲评始终隔离。调用 agy 前按[模型选择](docs/workflows/agent-context.md#agy)执行，明确共享记忆只读。
+独立任务默认隔离历史（支持时设 `fork_turns="none"`），只传目标、必要背景、约束和验收要求，回传结论与关键证据。仅确需时继承完整对话，盲评始终隔离。跨端调用 agy 按[跨 Agent 协作](docs/workflows/agent-context.md#agy)执行。
 
 第二意见按 [Second Opinion](docs/workflows/second-opinion.md) 先盲评（隐藏己方结论，要求第一性原理和至少 3 个方向），再对抗和逐条验证，区分独立发现和附和。
 
 ## Skill Location
 
-用户技能放 `~/.agents/skills`，`~/.codex/skills` 留给 Codex 系统技能。增删、改名、安装、复制、迁移用户技能或改索引元数据后按 [Harness Health](docs/workflows/harness-engineering.md#harness-health) 更新并核验索引。
+用户技能统一放 `~/.agents/skills`（`~/.codex/skills` 留给 Codex 系统技能）。增删、改名、安装、复制、迁移用户技能或改索引元数据后，按各端适配规则维护发现链接并按 [Harness Health](docs/workflows/harness-engineering.md#harness-health) 更新核验索引。
 
 ## Python Environment
 
@@ -103,7 +103,7 @@ Codex 主导并核实交付。仅在运行时允许，且用户明确要求或�
 
 ## Image Generation
 
-生图前读 [Image Generation](docs/workflows/image-generation.md)。日常生图、改图直接用 Codex 内置 `image_gen`，保留 Codex 批量流程。暂停 Gemini 生图，失败时也不切换到 Gemini。agy 仍可协助分析和评审。
+生图或改图前先读 [Image Generation](docs/workflows/image-generation.md)。默认走 Codex 生图与既有批量流程；暂停 Gemini 生图（含失败回退），agy 仍可协助分析、评审和写提示词。
 
 ## Documentation And Harness Health
 

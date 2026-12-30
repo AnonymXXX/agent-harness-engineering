@@ -131,6 +131,17 @@ class SkillIndexTests(unittest.TestCase):
                 / "integration_preflight.py"
             )
             self.assertIn(str(expected), missing_paths)
+            self.assertIn(
+                str(
+                    home
+                    / ".agents"
+                    / "skills"
+                    / "harness-engineering"
+                    / "scripts"
+                    / "check_git_push.py"
+                ),
+                missing_paths,
+            )
 
     def test_core_checks_require_global_agents_and_git_workflows(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

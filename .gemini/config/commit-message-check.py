@@ -26,8 +26,9 @@ def decide(payload: object) -> dict[str, str]:
     if not isinstance(command, str) or "git" not in command or "commit" not in command:
         return {"decision": "allow"}
     shared = {"tool_name": "Bash", "tool_input": {"command": command}}
-    if isinstance(args.get("Cwd"), str):
-        shared["cwd"] = args["Cwd"]
+    cwd = args.get("Cwd") if isinstance(args.get("Cwd"), str) else payload.get("cwd")
+    if isinstance(cwd, str) and cwd:
+        shared["cwd"] = cwd
     try:
         result = subprocess.run(
             [sys.executable, SCRIPT],

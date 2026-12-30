@@ -1397,6 +1397,12 @@ def _harness_checks(home: Path, skills: Sequence[dict[str, Any]]) -> list[dict[s
         / "harness-engineering"
         / "scripts"
         / "integration_preflight.py",
+        home
+        / ".agents"
+        / "skills"
+        / "harness-engineering"
+        / "scripts"
+        / "check_git_push.py",
     ]
     template_root = home / ".agents" / "skills" / "harness-engineering" / "assets" / "project-harness"
     required_paths.extend(

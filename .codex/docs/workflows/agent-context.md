@@ -2,7 +2,7 @@
 
 ## 共享记忆
 
-Codex 记忆不足时，只读查询 Claude Code 和 agy 共享记忆。将项目和工作区绝对路径里的 `/` 和 `.` 换成 `-`，定位 `~/.claude/projects/<路径编码>/memory/MEMORY.md`。先查索引，只读命中主题。不得同步或回写。旧记录仅作线索，易变事实复核，不作为授权。
+各客户端优先读写自身记忆体系（Claude Code 与 agy 按各自平台记忆同步规则维护 `~/.claude/projects/<路径编码>/memory/`）。Codex 记忆不足时，只读查询 Claude Code 和 agy 共享记忆：将项目和工作区绝对路径里的 `/` 和 `.` 换成 `-`，定位 `~/.claude/projects/<路径编码>/memory/MEMORY.md`，先查索引再按需读命中主题，不得同步或回写。旧记录仅作线索，易变事实须复核，不作为授权。
 
 ## agy
 

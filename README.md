@@ -98,7 +98,7 @@ done
 再按你用的 Agent 补上对应部分：
 
 ```bash
-# Codex：提交信息检查 hook（在 Codex 的 /hooks 中信任后生效）和 DESIGN.md 模板
+# Codex：提交信息检查 + Git 推送守卫 hook（在 Codex 的 /hooks 中信任后生效）和 DESIGN.md 模板
 ln -s $H/.codex/hooks.json ~/.codex/hooks.json
 ln -s $H/.codex/templates ~/.codex/templates
 
@@ -110,13 +110,14 @@ for skill in $H/.agents/skills/*; do
   ln -s "../../.agents/skills/$(basename "$skill")" ~/.claude/skills/
 done
 
-# Pi：全局规则、平台适配和提交信息检查扩展（Pi 直接从 ~/.agents/skills 读取 Skill，不需要另建链接）
+# Pi：全局规则、平台适配、提交信息检查和 Git 推送守卫扩展（Pi 直接从 ~/.agents/skills 读取 Skill，不需要另建链接）
 mkdir -p ~/.pi/agent/extensions
 ln -s ~/.codex/AGENTS.md ~/.pi/agent/AGENTS.md
 ln -s $H/.pi/agent/APPEND_SYSTEM.md ~/.pi/agent/APPEND_SYSTEM.md
 ln -s $H/.pi/agent/extensions/commit-message-check.ts ~/.pi/agent/extensions/
+ln -s $H/.pi/agent/extensions/git-push-check.ts ~/.pi/agent/extensions/
 
-# Antigravity CLI（agy）：全局规则、平台适配规则、提交信息检查 hook（agy 直接读取 ~/.agents/skills，无需强制建副本；如需兼容旧目录可在 ~/.gemini/config/skills/ 建发现软链）
+# Antigravity CLI（agy）：全局规则、平台适配规则、提交信息检查与 Git 推送守卫 hook（agy 直接读取 ~/.agents/skills，无需强制建副本；如需兼容旧目录可在 ~/.gemini/config/skills/ 建发现软链）
 mkdir -p ~/.gemini/config/rules
 ln -s ~/.codex/AGENTS.md ~/.gemini/AGENTS.md
 ln -s $H/.gemini/config/rules/harness-platform-adapter.md ~/.gemini/config/rules/
