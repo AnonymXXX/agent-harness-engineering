@@ -16,7 +16,11 @@ description: >-
 
 ## Tool priority
 
-Use WeChat DevTools CLI by default. Use `miniprogram-ci` only on explicit request (including a key or CI robot) or if DevTools is missing, not logged in, or its service port or automation is unavailable. It requires a usable upload key.
+Determine project ownership from the current workspace, project instructions, or user memory first. Explicit tool requests take precedence.
+
+- Personal projects (or projects configured for key-based CI) use `miniprogram-ci` with an upload key and `--robot 1` by default. For `compileType: game` add `--project-type miniGame`. A known account key for the same AppID in the same personal workspace is also eligible. Switch to DevTools CLI only if no usable key exists, CI is blocked (e.g. IP whitelist) or the user requests it.
+- Company or team projects (or projects without key-based CI configured) use WeChat DevTools CLI by default. Use `miniprogram-ci` only if DevTools is missing, not logged in, its service port or automation is unavailable, or the user requests key-based CI.
+- When ownership or default tool cannot be determined from workspace context or memory, follow explicit instructions or ask. Never guess.
 
 Explain any tool switch first. Binding or identity errors are never a reason to switch. Never guess, generate, print, log, commit or broadly search for private keys.
 
