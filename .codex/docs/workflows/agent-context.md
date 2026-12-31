@@ -14,3 +14,5 @@
 | 常规分析、讨论和评审 | `gemini-4-neon-high` |
 | 复杂推理、架构、疑难排查和深度评审 | `gemini-4-carbon-high` |
 | 仅 Gemini 独立规划、实现和验证 | 常规 `gemini-pro-orchestrator-neon`，复杂 `gemini-pro-orchestrator` |
+
+以 `agy -p --sandbox` 做只读审阅时，提示中明确禁止运行 shell 命令、仅使用读文件工具，并将所需的 diff、日志或检索结果先写入文件供其读取，避免因命令授权拦截而静默退出。
